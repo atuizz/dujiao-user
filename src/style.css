@@ -3638,9 +3638,29 @@ html[data-telegram-mini-app="true"] body {
 }
 
 #app.tokyo-mode .payment-page .payment-result-grid {
-  grid-template-columns: minmax(0, 1fr) 320px !important;
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) 360px !important;
   gap: 20px !important;
   align-items: start !important;
+}
+
+#app.tokyo-mode .payment-page .payment-result-main {
+  min-width: 0 !important;
+}
+
+#app.tokyo-mode .payment-page .payment-result-side {
+  align-self: stretch !important;
+  min-width: 0 !important;
+}
+
+#app.tokyo-mode .payment-page .payment-qr-panel,
+#app.tokyo-mode .payment-page .payment-link-panel {
+  min-height: 236px !important;
+}
+
+#app.tokyo-mode .payment-page .payment-qr-panel img.w-56.h-56 {
+  width: 224px !important;
+  height: 224px !important;
 }
 
 #app.tokyo-mode .payment-page .payment-order-head {

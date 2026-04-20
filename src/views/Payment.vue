@@ -83,10 +83,10 @@
             </div>
           </div>
 
-          <div class="payment-result-grid mt-6 grid grid-cols-1 lg:grid-cols-3 gap-6">
-            <div class="lg:col-span-2 space-y-4">
+          <div class="payment-result-grid mt-6">
+            <div class="payment-result-main space-y-4">
               <div v-if="showQRCode"
-                class="theme-surface-soft border rounded-2xl p-6 flex flex-col items-center justify-center text-center">
+                class="payment-qr-panel theme-surface-soft border rounded-2xl p-6 flex flex-col items-center justify-center text-center">
                 <div class="text-sm theme-text-muted mb-4">{{ paymentGuideTitle }}</div>
                 <img :src="qrImageUrl" alt="QR Code" class="w-56 h-56 object-contain" />
                 <div v-if="qrUsingPayLinkFallback" class="mt-3 text-xs theme-text-muted">
@@ -94,7 +94,7 @@
                 </div>
               </div>
 
-              <div v-else class="theme-surface-soft border rounded-2xl p-6">
+              <div v-else class="payment-link-panel theme-surface-soft border rounded-2xl p-6">
                 <div class="text-sm theme-text-muted mb-3">{{ t('payment.openPayLink') }}</div>
                 <button
                   type="button"
