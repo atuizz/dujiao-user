@@ -1,7 +1,7 @@
 <template>
   <div
     class="notice-page min-h-screen theme-page pt-20 pb-16">
-    <div class="container mx-auto px-4">
+    <div class="tokyo-page-shell container mx-auto px-4">
       <!-- Page Header -->
       <div class="mb-16 mt-12 text-center">
         <h1 class="text-4xl md:text-6xl font-black mb-6 tracking-tight theme-text-primary">{{ t('nav.notice') }}</h1>

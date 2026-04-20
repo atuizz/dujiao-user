@@ -1,7 +1,8 @@
 <template>
   <div
     class="blog-detail-page min-h-screen theme-page pt-24 pb-16 relative overflow-hidden">
-    <div class="container mx-auto px-4 max-w-4xl relative z-10">
+    <div class="tokyo-page-shell container mx-auto px-4 relative z-10">
+      <div class="max-w-4xl mx-auto">
       <!-- Loading State -->
       <div v-if="loading" class="animate-pulse space-y-8">
         <div class="h-8 theme-surface-muted rounded w-1/3"></div>
@@ -90,6 +91,7 @@
           class="inline-block theme-btn-primary px-8 py-3 rounded-full font-bold hover:scale-105 transition-transform">
           {{ t('blogDetail.backToBlog') }}
         </router-link>
+      </div>
       </div>
     </div>
   </div>

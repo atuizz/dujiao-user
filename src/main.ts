@@ -5,6 +5,7 @@ import './style.css'
 import App from './App.vue'
 import router, { warmupCommonRoutes } from './router'
 import i18n from './i18n'
+import { useAppStore } from './stores/app'
 import { useTelegramMiniAppStore } from './stores/telegramMiniApp'
 
 console.log(
@@ -22,15 +23,24 @@ const app = createApp(App)
 const head = createHead()
 const pinia = createPinia()
 
-app.use(pinia)
-app.use(head)
-app.use(router)
-app.use(i18n)
+const bootstrap = async () => {
+  app.use(pinia)
+  app.use(head)
 
-useTelegramMiniAppStore(pinia).init().then(() => {
+  const appStore = useAppStore(pinia)
+  const telegramMiniAppStore = useTelegramMiniAppStore(pinia)
+
+  await Promise.allSettled([
+    appStore.loadConfig(),
+    telegramMiniAppStore.init(),
+  ])
+
+  app.use(router)
+  app.use(i18n)
+
+  await router.isReady()
   app.mount('#app')
-})
+  warmupCommonRoutes()
+}
 
-void router.isReady().then(() => {
-    warmupCommonRoutes()
-})
+void bootstrap()

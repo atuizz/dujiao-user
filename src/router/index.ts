@@ -119,7 +119,7 @@ const router = createRouter({
             name: 'products',
             component: () => {
                 const appStore = useAppStore()
-                return appStore.config?.template_mode === 'list'
+                return appStore.config?.template_mode === 'list' || appStore.config?.template_mode === 'tokyo'
                     ? homeViewLoader()
                     : productsViewLoader()
             },
@@ -129,7 +129,7 @@ const router = createRouter({
             name: 'category-products',
             component: () => {
                 const appStore = useAppStore()
-                return appStore.config?.template_mode === 'list'
+                return appStore.config?.template_mode === 'list' || appStore.config?.template_mode === 'tokyo'
                     ? homeViewLoader()
                     : productsViewLoader()
             },
@@ -226,11 +226,13 @@ const router = createRouter({
             path: '/guest/orders',
             name: 'guest-orders',
             component: () => import('../views/GuestOrders.vue'),
+            meta: { userGuest: true }
         },
         {
             path: '/guest/orders/:order_no',
             name: 'guest-order-detail',
             component: () => import('../views/GuestOrderDetail.vue'),
+            meta: { userGuest: true }
         },
         {
             path: '/blog',
@@ -290,6 +292,46 @@ const router = createRouter({
     ],
 })
 
+const routePageTitles: Record<string, string> = {
+    products: '商品中心',
+    'category-products': '商品分类',
+    cart: '购物车',
+    checkout: '订单结算',
+    payment: '订单支付',
+    'personal-center': '个人中心',
+    'personal-center-profile': '资料设置',
+    'personal-center-security': '安全中心',
+    'personal-center-orders': '我的订单',
+    'personal-center-wallet': '我的钱包',
+    'personal-center-gift-cards': '礼品卡兑换',
+    'personal-center-api': 'API 对接',
+    'personal-center-affiliate': '推广返利',
+    'order-detail': '订单详情',
+    'recharge-order-detail': '充值订单详情',
+    'guest-orders': '游客订单查询',
+    'guest-order-detail': '游客订单详情',
+    blog: '博客',
+    'blog-detail': '博客详情',
+    notice: '公告',
+    about: '关于我们',
+    terms: '服务条款',
+    privacy: '隐私政策',
+    'user-login': '用户登录',
+    'user-register': '用户注册',
+    'user-forgot': '找回密码',
+    'not-found': '页面不存在',
+}
+
+const resolveRoutePageTitle = (routeName: unknown) => {
+    if (typeof routeName !== 'string') {
+        return null
+    }
+    if (routeName === 'home' || routeName === 'product-detail') {
+        return null
+    }
+    return routePageTitles[routeName] || null
+}
+
 // Navigation Guard
 router.beforeEach(async (to, _from, next) => {
     const userAuthStore = useUserAuthStore()
@@ -297,7 +339,7 @@ router.beforeEach(async (to, _from, next) => {
     void captureAffiliateFromRoute(to)
 
     // Ensure config is loaded before checking template mode
-    if (!appStore.config) {
+    if (!appStore.configLoaded) {
         await appStore.loadConfig()
     }
 
@@ -322,9 +364,10 @@ router.beforeEach(async (to, _from, next) => {
 })
 
 // Update SEO on route change
-router.afterEach(() => {
+router.afterEach((to) => {
     const appStore = useAppStore()
     const telegramMiniAppStore = useTelegramMiniAppStore()
+    appStore.setPageTitle(resolveRoutePageTitle(to.name))
     appStore.applySEO()
     telegramMiniAppStore.syncRouteBackButton(router.currentRoute.value.path, () => {
         if (window.history.length > 1) {

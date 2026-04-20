@@ -69,8 +69,8 @@ defineExpose({
 </script>
 
 <template>
-  <div class="space-y-2">
-    <div class="flex items-center gap-3">
+  <div class="flex flex-col gap-2 sm:flex-row sm:items-center">
+    <div class="flex shrink-0 items-center gap-3">
       <img
         v-if="imageBase64"
         :src="imageBase64"
@@ -89,7 +89,7 @@ defineExpose({
     <input
       v-model="captchaCode"
       type="text"
-      class="h-10 w-full rounded-xl border border-gray-200 bg-white px-3 text-sm text-gray-700 dark:border-white/10 dark:bg-black/20 dark:text-gray-100"
+      class="h-10 min-w-0 flex-1 rounded-xl border border-gray-200 bg-white px-3 text-sm text-gray-700 dark:border-white/10 dark:bg-black/20 dark:text-gray-100"
       placeholder="请输入图片验证码"
       :disabled="disabled"
       autocomplete="off"

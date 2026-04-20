@@ -375,7 +375,7 @@ const redirectRechargeReturn = () => {
 const initialize = async () => {
   walletAlert.value = null
   try {
-    if (!appStore.config) {
+    if (!appStore.configLoaded) {
       await appStore.loadConfig()
     }
     await Promise.all([

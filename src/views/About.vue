@@ -1,7 +1,8 @@
 <template>
   <div
     class="about-page min-h-screen theme-page pt-20 pb-16">
-    <div class="container mx-auto px-4 max-w-4xl">
+    <div class="tokyo-page-shell container mx-auto px-4">
+      <div class="max-w-4xl mx-auto">
       <div class="text-center mb-16 mt-12">
         <h1 class="text-4xl md:text-6xl font-black mb-6 tracking-tight theme-text-primary">{{ heroTitle }}</h1>
         <p
@@ -66,6 +67,7 @@
           </div>
         </div>
       </div>
+      </div>
     </div>
   </div>
 </template>
@@ -123,7 +125,7 @@ const hasContactLinks = computed(() => !!(contactConfig.value?.telegram || conta
 const hasContact = computed(() => contactTitle.value !== '' || contactText.value !== '' || hasContactLinks.value)
 
 onMounted(async () => {
-  if (!appStore.config) {
+  if (!appStore.configLoaded) {
     await appStore.loadConfig()
   }
 })

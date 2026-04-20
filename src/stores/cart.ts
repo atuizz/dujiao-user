@@ -23,6 +23,8 @@ export interface CartItem {
     fulfillmentType?: string
     manualFormSchema?: any
     paymentChannelIds?: number[]
+    prefillManualFields?: Record<string, any>
+    prefillCouponCode?: string
 }
 
 const normalizeSkuId = (value: unknown) => {
@@ -140,6 +142,8 @@ export const useCartStore = defineStore('cart', () => {
             existing.purchaseType = normalizedItem.purchaseType
             existing.fulfillmentType = normalizedItem.fulfillmentType
             existing.manualFormSchema = normalizedItem.manualFormSchema
+            existing.prefillManualFields = normalizedItem.prefillManualFields
+            existing.prefillCouponCode = normalizedItem.prefillCouponCode
             existing.skuId = normalizedItem.skuId
             existing.skuCode = normalizedItem.skuCode
             existing.skuSpecValues = normalizedItem.skuSpecValues

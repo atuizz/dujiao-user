@@ -8,6 +8,8 @@ export interface UseProductListOptions {
   pageSize?: number
   homeRouteName?: string
   categoryRouteName?: string
+  preserveHomeRouteOnCategorySelect?: boolean
+  defaultToFirstCategory?: boolean
 }
 
 export function useProductList(options: UseProductListOptions = {}) {
@@ -15,6 +17,8 @@ export function useProductList(options: UseProductListOptions = {}) {
     pageSize: defaultPageSize = 20,
     homeRouteName = 'home',
     categoryRouteName = 'category-products',
+    preserveHomeRouteOnCategorySelect = false,
+    defaultToFirstCategory = false,
   } = options
 
   const router = useRouter()
@@ -169,6 +173,9 @@ export function useProductList(options: UseProductListOptions = {}) {
 
     if (selectedCategory.value) {
       const matched = categories.value.find((category) => category.id === selectedCategory.value)
+      if (preserveHomeRouteOnCategorySelect && route.name === homeRouteName) {
+        return
+      }
       if (matched?.slug && route.params.slug !== matched.slug) {
         router.replace({ name: categoryRouteName, params: { slug: matched.slug } })
       }
@@ -194,7 +201,14 @@ export function useProductList(options: UseProductListOptions = {}) {
 
   const initialize = async () => {
     await loadCategories()
-    if (syncSelectedCategoryFromRoute()) {
+    const categorySyncedFromRoute = syncSelectedCategoryFromRoute()
+    if (!categorySyncedFromRoute && defaultToFirstCategory && selectedCategory.value === null) {
+      const firstCategory = categoryGroups.value[0]
+      if (firstCategory) {
+        selectedCategory.value = firstCategory.id
+      }
+    }
+    if (selectedCategory.value !== null) {
       syncExpandedCategoryState()
     }
     await loadProducts()

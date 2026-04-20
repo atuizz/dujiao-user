@@ -1,6 +1,6 @@
 <template>
-  <div class="min-h-screen theme-page pt-24 pb-16">
-    <div class="container mx-auto px-4">
+  <div class="recharge-order-page min-h-screen theme-page pt-24 pb-16">
+    <div :class="shellClass" class="recharge-order-shell">
       <div class="mb-8 flex items-center justify-between">
         <div>
           <h1 class="text-3xl font-black theme-text-primary mb-2">{{ t('rechargeOrder.title') }}</h1>
@@ -149,13 +149,16 @@ import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { walletAPI } from '../api/wallet'
+import { useAppStore } from '../stores/app'
 import { useTelegramMiniAppStore } from '../stores/telegramMiniApp'
 import { basisPointsToPercent, rateToBasisPoints } from '../utils/money'
 import QRCode from 'qrcode'
 
 const { t } = useI18n()
 const route = useRoute()
+const appStore = useAppStore()
 const telegramMiniAppStore = useTelegramMiniAppStore()
+const shellClass = computed(() => String(appStore.config?.template_mode || 'card') === 'tokyo' ? 'tokyo-page-shell' : 'container mx-auto px-4')
 
 const loading = ref(true)
 const checkingPayment = ref(false)

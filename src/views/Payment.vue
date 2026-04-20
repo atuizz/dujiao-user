@@ -1,7 +1,7 @@
 <template>
-  <div class="min-h-screen theme-page pt-24 pb-16">
-    <div class="container mx-auto px-4">
-      <div class="mb-6 flex items-center justify-between">
+  <div class="payment-page min-h-screen theme-page pt-24 pb-16">
+    <div class="tokyo-page-shell container mx-auto px-4">
+      <div class="payment-page-head mb-6 flex items-center justify-between">
         <div>
           <h1 class="text-3xl font-black theme-text-primary mb-2">{{ t('payment.title') }}</h1>
           <p class="theme-text-secondary text-sm">{{ t('payment.subtitle') }}</p>
@@ -11,7 +11,7 @@
             t('payment.backToOrders') }}</router-link>
       </div>
 
-      <div class="mb-8 rounded-2xl border border-gray-200 theme-panel-soft p-4 backdrop-blur">
+      <div class="payment-flow-bar mb-8 rounded-2xl border border-gray-200 theme-panel-soft p-4 backdrop-blur">
         <div class="grid grid-cols-3 gap-3">
           <div
             v-for="step in flowSteps"
@@ -27,38 +27,42 @@
       </div>
 
       <div v-if="loading"
-        class="h-40 border theme-surface-muted rounded-2xl animate-pulse">
+        class="payment-loading-card h-40 border theme-surface-muted rounded-2xl animate-pulse">
       </div>
 
       <div v-else-if="showGuestAuthForm"
-        class="theme-panel rounded-2xl p-6">
-        <h2 class="text-lg font-bold mb-2">{{ t('payment.guestAuthTitle') }}</h2>
-        <p class="text-xs theme-text-muted mb-4">{{ t('payment.guestAuthHint') }}</p>
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <input v-model="guestAuth.email" type="email"
-            class="form-input-lg"
-            :placeholder="t('guestOrders.emailPlaceholder')" />
+        class="fixed inset-0 z-40 flex items-center justify-center bg-black/35 px-4 backdrop-blur-sm">
+        <div class="payment-auth-card w-full max-w-md rounded-3xl border theme-panel p-6 shadow-2xl">
+          <h2 class="text-xl font-black theme-text-primary mb-2">{{ t('payment.guestAuthTitle') }}</h2>
+          <p class="text-sm theme-text-muted mb-4">{{ t('payment.guestAuthHint') }}</p>
           <input v-model="guestAuth.order_password" type="password"
-            class="form-input-lg"
-            :placeholder="t('guestOrders.passwordPlaceholder')" />
-        </div>
+            class="form-input-lg w-full"
+            :placeholder="t('payment.guestPasswordPlaceholder')"
+            @keyup.enter="handleGuestAuthSubmit" />
         <div v-if="guestAuthError"
           class="text-red-400 text-sm mt-4 bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/20 rounded-lg p-3">
           {{ guestAuthError }}
         </div>
-        <button @click="handleGuestAuthSubmit"
-          class="theme-btn-inline-md mt-4 border theme-btn-secondary font-semibold">
-          {{ t('payment.guestAuthSubmit') }}
-        </button>
+          <div class="mt-5 flex items-center justify-between gap-3">
+            <button type="button" @click="clearGuestAuth"
+              class="text-xs theme-link-muted underline decoration-gray-300 dark:decoration-white/20">
+              {{ t('payment.guestAuthClear') }}
+            </button>
+            <button @click="handleGuestAuthSubmit"
+              class="theme-btn-inline-md border theme-btn-secondary font-semibold">
+              {{ t('payment.guestAuthSubmit') }}
+            </button>
+          </div>
+        </div>
       </div>
 
       <div v-else-if="!order"
-        class="theme-panel rounded-2xl p-12 text-center">
+        class="payment-empty-card theme-panel rounded-2xl p-12 text-center">
         <p class="theme-text-muted">{{ t('payment.orderNotFound') }}</p>
       </div>
 
-      <div v-else-if="showResultView" class="space-y-6">
-        <div class="theme-panel rounded-2xl p-6">
+      <div v-else-if="showResultView" class="payment-result-view space-y-6">
+        <div class="payment-result-shell theme-panel rounded-2xl p-6">
           <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
             <div>
               <h2 class="text-xl font-bold theme-text-primary">{{ paymentResultTitle }}</h2>
@@ -79,7 +83,7 @@
             </div>
           </div>
 
-          <div class="mt-6 grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <div class="payment-result-grid mt-6 grid grid-cols-1 lg:grid-cols-3 gap-6">
             <div class="lg:col-span-2 space-y-4">
               <div v-if="showQRCode"
                 class="theme-surface-soft border rounded-2xl p-6 flex flex-col items-center justify-center text-center">
@@ -117,7 +121,7 @@
               </div>
             </div>
 
-            <div class="space-y-4">
+            <div class="payment-result-side space-y-4">
               <div class="theme-surface-soft border rounded-2xl p-4">
                 <div class="text-xs theme-text-muted">{{ t('payment.orderNo') }}</div>
                 <div class="text-sm font-semibold theme-text-primary mt-1">{{ order.order_no }}</div>
@@ -182,18 +186,18 @@
         </div>
       </div>
 
-      <div v-else class="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        <div class="lg:col-span-2 space-y-6">
-          <div class="theme-panel rounded-2xl p-6">
+      <div v-else class="payment-shell grid grid-cols-1 lg:grid-cols-3 gap-8">
+        <div class="payment-main lg:col-span-2 space-y-6">
+          <div class="payment-order-card theme-panel rounded-2xl p-6">
             <h2 class="text-lg font-bold mb-4 theme-text-primary">{{ t('payment.orderInfo') }}</h2>
-            <div class="flex flex-col md:flex-row md:items-start md:justify-between gap-4">
-              <div>
+            <div class="payment-order-head flex flex-col md:flex-row md:items-start md:justify-between gap-4">
+              <div class="payment-order-meta">
                 <div class="text-xs uppercase tracking-wider theme-text-muted">{{ t('payment.orderNo') }}</div>
                 <div class="text-sm font-semibold theme-text-primary mt-1">{{ order.order_no }}</div>
               <div class="text-xs theme-text-muted mt-2">{{ t('orderDetail.createdAtLabel') }}：{{
                   formatDate(order.created_at) }}</div>
             </div>
-            <div class="w-full md:w-auto md:min-w-[280px] theme-surface-soft border rounded-2xl p-4">
+            <div class="payment-summary-card w-full md:w-auto md:min-w-[280px] theme-surface-soft border rounded-2xl p-4">
               <div class="text-xs uppercase tracking-wider theme-text-muted md:text-right">{{ t('payment.payableAmountLabel') }}</div>
               <div class="mt-1 text-2xl font-bold theme-text-primary md:text-right">{{ payableAmountDisplay }}</div>
               <div class="mt-4 space-y-2 text-xs">
@@ -230,7 +234,7 @@
               </div>
             </div>
             </div>
-            <div class="mt-4 grid grid-cols-1 sm:grid-cols-3 gap-3 text-sm">
+            <div class="payment-metrics-grid mt-4 grid grid-cols-1 sm:grid-cols-3 gap-3 text-sm">
               <div class="theme-surface-soft border rounded-xl p-3">
                 <div class="text-xs theme-text-muted">{{ t('orderDetail.amountOriginal') }}</div>
                 <div class="theme-text-primary font-mono mt-1">{{ formatMoney(order.original_amount,
@@ -262,7 +266,7 @@
           </div>
 
           <div v-if="orderItems.length"
-            class="theme-panel rounded-2xl p-6">
+            class="payment-items-card theme-panel rounded-2xl p-6">
             <h2 class="text-lg font-bold mb-4 theme-text-primary">{{ t('payment.itemsTitle') }}</h2>
             <div class="space-y-3 text-sm theme-text-muted">
               <div v-for="(item, idx) in orderItems" :key="idx"
@@ -284,7 +288,7 @@
             </div>
           </div>
 
-          <div class="theme-panel rounded-2xl p-6">
+          <div class="payment-channel-card theme-panel rounded-2xl p-6">
             <h2 class="text-lg font-bold mb-4 theme-text-primary">{{ t('payment.channelTitle') }}</h2>
             <div v-if="!configReady" class="text-sm theme-text-muted">
               {{ t('common.loading') }}
@@ -350,7 +354,7 @@
           </div>
 
           <div v-if="paymentResult"
-            class="theme-panel rounded-2xl p-6">
+            class="payment-info-card theme-panel rounded-2xl p-6">
             <h2 class="text-lg font-bold mb-4 theme-text-primary">{{ t('payment.infoTitle') }}</h2>
             <div class="text-sm theme-text-secondary space-y-2">
               <div>{{ t('payment.methodLabel') }}：{{ resultChannelName }}</div>
@@ -401,7 +405,7 @@
           </div>
         </div>
 
-        <div class="h-fit rounded-2xl border theme-panel p-6 lg:sticky lg:top-24">
+        <div class="payment-action-card h-fit rounded-2xl border theme-panel p-6 lg:sticky lg:top-24">
           <h2 class="text-lg font-bold mb-4 theme-text-primary">{{ t('payment.actionTitle') }}</h2>
           <div v-if="showCountdown" class="text-xs theme-text-muted mb-3">
             {{ t('payment.countdownLabel') }}：<span class="font-mono">{{ countdownText }}</span>
@@ -458,6 +462,7 @@ import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { NavigationFailureType, isNavigationFailure, useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { guestOrderAPI, paymentAPI, userOrderAPI, walletAPI } from '../api'
+import type { ApiBusinessError } from '../api/client'
 import { useAppStore } from '../stores/app'
 import { useTelegramMiniAppStore } from '../stores/telegramMiniApp'
 import { orderStatusLabel } from '../utils/status'
@@ -491,10 +496,10 @@ const openedPayWindow = ref(false)
 const latestLoaded = ref(false)
 const cachedPayment = ref<any>(null)
 const guestAuth = ref({
-  email: '',
   order_password: '',
 })
 const guestAuthError = ref('')
+const guestAuthPromptVisible = ref(false)
 const pollTimer = ref<number | null>(null)
 const countdownTimer = ref<number | null>(null)
 const now = ref(appStore.getServerTime())
@@ -506,6 +511,7 @@ const useBalance = ref(false)
 const orderPaymentChannels = ref<any[]>([])
 const orderPaymentChannelsLoaded = ref(false)
 const orderPaymentChannelsRequestId = ref(0)
+const guestPasswordTransferredFromCheckout = ref(false)
 
 const routeQueryValueToString = (value: unknown): string => {
   if (Array.isArray(value)) {
@@ -543,6 +549,20 @@ const readRouteQueryFlag = (key: string): boolean => {
   return value === '1' || value === 'true' || value === 'yes'
 }
 
+const buildGuestPaymentPasswordTransferKey = (orderNo: string) => `guest_order_payment_password_once:${String(orderNo || '').trim()}`
+
+const readGuestPaymentPasswordTransfer = (orderNo: string) => {
+  const normalizedOrderNo = String(orderNo || '').trim()
+  if (!normalizedOrderNo) return ''
+  return sessionStorage.getItem(buildGuestPaymentPasswordTransferKey(normalizedOrderNo)) || ''
+}
+
+const clearGuestPaymentPasswordTransfer = (orderNo: string) => {
+  const normalizedOrderNo = String(orderNo || '').trim()
+  if (!normalizedOrderNo) return
+  sessionStorage.removeItem(buildGuestPaymentPasswordTransferKey(normalizedOrderNo))
+}
+
 const paymentReturnMarkers = ['epay_return', 'alipay_return', 'wechat_return', 'epusdt_return', 'tokenpay_return', 'okpay_return', 'pp_return', 'stripe_return']
 const rechargeBizType = computed(() => readRouteQueryValue('biz_type').toLowerCase())
 const rechargeNoQuery = computed(() => {
@@ -563,8 +583,7 @@ const orderNoResolved = computed(() => {
   return order.value?.order_no || orderNoQuery.value || ''
 })
 const backLink = computed(() => (isGuest.value ? '/guest/orders' : '/me/orders'))
-const hasGuestAuth = computed(() => Boolean(guestAuth.value.email && guestAuth.value.order_password))
-const showGuestAuthForm = computed(() => isGuest.value && (!hasGuestAuth.value || guestAuthError.value))
+const showGuestAuthForm = computed(() => isGuest.value && guestAuthPromptVisible.value)
 const walletOnlyPayment = computed(() => !!appStore.config?.wallet_only_payment)
 const showBalanceOption = computed(() => !isGuest.value)
 
@@ -593,7 +612,7 @@ const filterChannelsByOrder = (list: any[]) => {
   return filtered
 }
 
-const configReady = computed(() => !appStore.loading && (!!appStore.config || (!isGuest.value && orderPaymentChannelsLoaded.value)))
+const configReady = computed(() => !appStore.loading && (appStore.configLoaded || (!isGuest.value && orderPaymentChannelsLoaded.value)))
 const channels = computed(() => {
   if (!isGuest.value && orderPaymentChannelsLoaded.value) {
     return filterChannelsByOrder(orderPaymentChannels.value)
@@ -981,6 +1000,26 @@ const loadWallet = async () => {
   }
 }
 
+const persistGuestAuth = () => {
+  localStorage.removeItem('guest_order_auth')
+}
+
+const openGuestAuthPrompt = (message: string) => {
+  guestAuthError.value = message
+  guestAuthPromptVisible.value = true
+}
+
+const handleGuestAccessError = (err: ApiBusinessError, fallbackMessage: string) => {
+  const statusCode = Number(err?.statusCode || 0)
+  if (statusCode === 401) {
+    openGuestAuthPrompt(err.message || t('payment.guestAuthRequired'))
+    return
+  }
+  guestAuthPromptVisible.value = false
+  guestAuthError.value = ''
+  error.value = err?.message || fallbackMessage
+}
+
 const loadOrder = async (options?: { silent?: boolean }) => {
   const silent = options?.silent && !!order.value
   if (!silent) {
@@ -988,23 +1027,24 @@ const loadOrder = async (options?: { silent?: boolean }) => {
   }
   try {
     if (isGuest.value) {
-      if (!hasGuestAuth.value) {
-        order.value = null
-        guestAuthError.value = t('payment.guestAuthRequired')
-        return
-      }
       if (!orderNoQuery.value) {
         order.value = null
         orderPaymentChannels.value = []
         orderPaymentChannelsLoaded.value = false
         return
       }
-      const response = await guestOrderAPI.detail(orderNoQuery.value, {
-        email: guestAuth.value.email,
-        order_password: guestAuth.value.order_password,
-      }, { silentBusinessError: true })
+      const params = guestAuth.value.order_password.trim()
+        ? { order_password: guestAuth.value.order_password.trim() }
+        : {}
+      const response = await guestOrderAPI.detail(orderNoQuery.value, params, { silentBusinessError: true })
       order.value = response.data.data
       guestAuthError.value = ''
+      guestAuthPromptVisible.value = false
+      if (guestPasswordTransferredFromCheckout.value) {
+        clearGuestPaymentPasswordTransfer(orderNoQuery.value)
+        guestPasswordTransferredFromCheckout.value = false
+      }
+      persistGuestAuth()
     } else {
       if (!orderNoQuery.value) {
         order.value = null
@@ -1015,14 +1055,14 @@ const loadOrder = async (options?: { silent?: boolean }) => {
       const response = await userOrderAPI.detail(orderNoQuery.value, { silentBusinessError: true })
       order.value = response.data.data
     }
-  } catch (err) {
-    if (!silent) {
-      order.value = null
-      orderPaymentChannels.value = []
-      orderPaymentChannelsLoaded.value = false
-      if (isGuest.value) {
-        guestAuthError.value = t('payment.guestAuthInvalid')
-      }
+  } catch (err: any) {
+    order.value = null
+    orderPaymentChannels.value = []
+    orderPaymentChannelsLoaded.value = false
+    if (isGuest.value) {
+      handleGuestAccessError(err as ApiBusinessError, t('payment.orderNotFound'))
+    } else if (!silent) {
+      error.value = err?.message || t('payment.orderNotFound')
     }
   } finally {
     if (!silent) {
@@ -1112,16 +1152,17 @@ const handleOpenPayLink = () => {
 const loadLatestPayment = async () => {
   if (!order.value || order.value.status !== 'pending_payment') return
   if (paymentResult.value) return
-  if (isGuest.value && !hasGuestAuth.value) return
   if (!orderNoResolved.value) return
   try {
     let response
     if (isGuest.value) {
-      response = await guestOrderAPI.latestPayment({
+      const params: Record<string, any> = {
         order_no: orderNoResolved.value,
-        email: guestAuth.value.email,
-        order_password: guestAuth.value.order_password,
-      })
+      }
+      if (guestAuth.value.order_password.trim()) {
+        params.order_password = guestAuth.value.order_password.trim()
+      }
+      response = await guestOrderAPI.latestPayment(params)
     } else {
       response = await paymentAPI.latest({ order_no: orderNoResolved.value })
     }
@@ -1138,8 +1179,10 @@ const loadLatestPayment = async () => {
         openPayLinkInCompatibleWindow()
       }
     }
-  } catch (err) {
-    // 没有历史支付记录时忽略错误
+  } catch (err: any) {
+    if (isGuest.value && Number((err as ApiBusinessError)?.statusCode || 0) === 401) {
+      handleGuestAccessError(err as ApiBusinessError, t('payment.guestAuthInvalid'))
+    }
   }
 }
 
@@ -1201,13 +1244,8 @@ const capturePaypalIfNeeded = async () => {
   error.value = ''
   try {
     if (isGuest.value) {
-      if (!hasGuestAuth.value) {
-        guestAuthError.value = t('payment.guestAuthRequired')
-        return
-      }
       await guestOrderAPI.capturePayment(Number(paymentResult.value.payment_id), {
-        email: guestAuth.value.email,
-        order_password: guestAuth.value.order_password,
+        order_password: guestAuth.value.order_password.trim() || undefined,
       })
     } else {
       await paymentAPI.capture(Number(paymentResult.value.payment_id))
@@ -1218,6 +1256,10 @@ const capturePaypalIfNeeded = async () => {
       query: buildPayRouteQuery(),
     })
   } catch (err: any) {
+    if (isGuest.value && Number((err as ApiBusinessError)?.statusCode || 0) === 401) {
+      handleGuestAccessError(err as ApiBusinessError, t('payment.captureFailed'))
+      return
+    }
     error.value = err?.message || t('payment.captureFailed')
   } finally {
     capturing.value = false
@@ -1239,13 +1281,8 @@ const captureStripeIfNeeded = async () => {
   error.value = ''
   try {
     if (isGuest.value) {
-      if (!hasGuestAuth.value) {
-        guestAuthError.value = t('payment.guestAuthRequired')
-        return
-      }
       await guestOrderAPI.capturePayment(Number(paymentResult.value.payment_id), {
-        email: guestAuth.value.email,
-        order_password: guestAuth.value.order_password,
+        order_password: guestAuth.value.order_password.trim() || undefined,
       })
     } else {
       await paymentAPI.capture(Number(paymentResult.value.payment_id))
@@ -1256,6 +1293,10 @@ const captureStripeIfNeeded = async () => {
       query: buildPayRouteQuery(),
     })
   } catch (err: any) {
+    if (isGuest.value && Number((err as ApiBusinessError)?.statusCode || 0) === 401) {
+      handleGuestAccessError(err as ApiBusinessError, t('payment.captureFailed'))
+      return
+    }
     error.value = err?.message || t('payment.captureFailed')
   } finally {
     capturing.value = false
@@ -1313,16 +1354,14 @@ const performPayment = async () => {
   submitting.value = true
   try {
     if (isGuest.value) {
-      if (!hasGuestAuth.value) {
-        error.value = t('payment.guestAuthRequired')
-        return
-      }
-      const response = await guestOrderAPI.createPayment({
-        email: guestAuth.value.email,
-        order_password: guestAuth.value.order_password,
+      const payload: Record<string, any> = {
         order_no: orderNoResolved.value,
         channel_id: selectedChannelId.value,
-      })
+      }
+      if (guestAuth.value.order_password.trim()) {
+        payload.order_password = guestAuth.value.order_password.trim()
+      }
+      const response = await guestOrderAPI.createPayment(payload)
       paymentResult.value = response.data.data
       if (paymentResult.value?.pay_url || paymentResult.value?.qr_code) {
         cachedPayment.value = paymentResult.value
@@ -1367,6 +1406,10 @@ const performPayment = async () => {
       openPayLinkInCompatibleWindow()
     }
   } catch (err: any) {
+    if (isGuest.value && Number((err as ApiBusinessError)?.statusCode || 0) === 401) {
+      handleGuestAccessError(err as ApiBusinessError, t('payment.createFailed'))
+      return
+    }
     error.value = err.message || t('payment.createFailed')
   } finally {
     submitting.value = false
@@ -1523,16 +1566,15 @@ onMounted(() => {
     return
   }
   if (!orderNoQuery.value) return
-  const saved = localStorage.getItem('guest_order_auth')
-  const savedAuth = saved ? JSON.parse(saved) : {}
+  const transferredPassword = isGuest.value ? readGuestPaymentPasswordTransfer(orderNoQuery.value) : ''
   guestAuth.value = {
-    email: savedAuth.email || '',
-    order_password: savedAuth.order_password || '',
+    order_password: transferredPassword,
   }
-  loadOrder()
+  guestPasswordTransferredFromCheckout.value = transferredPassword !== ''
+  void loadOrder()
   void loadWallet()
-  if (!appStore.config || !Array.isArray(appStore.config?.payment_channels)) {
-    appStore.loadConfig(true)
+  if (!appStore.configLoaded || !Array.isArray(appStore.config?.payment_channels)) {
+    void appStore.loadConfig(true)
   }
 })
 
@@ -1620,14 +1662,26 @@ onUnmounted(() => {
 
 const handleGuestAuthSubmit = async () => {
   guestAuthError.value = ''
-  if (!hasGuestAuth.value) {
+  if (!guestAuth.value.order_password.trim()) {
     guestAuthError.value = t('payment.guestAuthRequired')
     return
   }
-  localStorage.setItem('guest_order_auth', JSON.stringify({
-    email: guestAuth.value.email,
-    order_password: guestAuth.value.order_password,
-  }))
+  persistGuestAuth()
+  await debouncedLoadOrder()
+}
+
+const clearGuestAuth = async () => {
+  localStorage.removeItem('guest_order_auth')
+  clearGuestPaymentPasswordTransfer(orderNoResolved.value || orderNoQuery.value)
+  guestPasswordTransferredFromCheckout.value = false
+  guestAuth.value = {
+    order_password: '',
+  }
+  guestAuthError.value = ''
+  guestAuthPromptVisible.value = false
+  paymentResult.value = null
+  cachedPayment.value = null
+  latestLoaded.value = false
   await debouncedLoadOrder()
 }
 

@@ -1,6 +1,6 @@
 <template>
   <div class="products-page min-h-screen theme-page pt-20 pb-16">
-    <div class="container mx-auto px-4">
+    <div class="tokyo-page-shell container mx-auto px-4">
       <!-- Page Header -->
       <div class="mb-12 mt-12 text-center">
         <h1 class="text-4xl md:text-5xl font-black mb-4 tracking-tight theme-text-primary">{{ t('nav.products') }}</h1>

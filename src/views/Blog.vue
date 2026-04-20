@@ -1,7 +1,7 @@
 <template>
   <div
     class="blog-page min-h-screen theme-page pt-20 pb-16 relative overflow-hidden">
-    <div class="container mx-auto px-4 relative z-10">
+    <div class="tokyo-page-shell container mx-auto px-4 relative z-10">
       <!-- Page Header -->
       <div class="mb-16 mt-12 text-center">
         <h1 class="text-4xl md:text-6xl font-black mb-6 tracking-tight theme-text-primary">{{ t('nav.blog') }}</h1>

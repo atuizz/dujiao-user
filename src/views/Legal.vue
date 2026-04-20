@@ -1,10 +1,11 @@
 <template>
   <div
-    class="min-h-screen theme-page flex flex-col">
+    class="legal-page min-h-screen theme-page flex flex-col">
 
     <!-- Navbar is global -->
 
-    <div class="flex-1 container mx-auto px-4 py-20 max-w-4xl relative z-10 mt-12">
+    <div class="tokyo-page-shell flex-1 container mx-auto px-4 py-20 relative z-10 mt-12">
+      <div class="max-w-4xl mx-auto">
       <div v-if="loading" class="flex justify-center py-20">
         <div class="w-10 h-10 border-2 theme-loading-spinner rounded-full animate-spin"></div>
       </div>
@@ -28,6 +29,7 @@
           </svg>
           <p class="text-lg font-medium">{{ t('common.noContent') }}</p>
         </div>
+      </div>
       </div>
     </div>
   </div>

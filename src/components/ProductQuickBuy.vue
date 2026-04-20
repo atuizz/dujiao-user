@@ -32,6 +32,7 @@
       <div
         v-if="visible"
         class="fixed z-50 inset-x-0 bottom-0 md:inset-0 md:flex md:items-center md:justify-center md:p-6"
+        :class="{ 'quick-buy-sheet-tokyo': isTokyoMode }"
         @click.self="close"
       >
         <div
@@ -44,6 +45,7 @@
             shadow-2xl
             md:max-w-md md:max-h-[75vh]
           "
+          :class="{ 'quick-buy-panel-tokyo': isTokyoMode }"
           @click.stop
         >
           <!-- Mobile drag handle -->
@@ -357,6 +359,7 @@ const {
 const selectedSkuId = ref(0)
 const quantity = ref(1)
 const purchaseWarning = ref('')
+const isTokyoMode = computed(() => String(appStore.config?.template_mode || 'card') === 'tokyo')
 
 const productTitle = computed(() => getLocalizedText(props.product?.title))
 const productDescription = computed(() => getLocalizedText(props.product?.description))
@@ -727,5 +730,37 @@ const getProductImages = () => {
     transform: scale(0.96);
     opacity: 0;
   }
+}
+
+.quick-buy-panel-tokyo {
+  border-color: #e0e1e6;
+  background: rgba(255, 255, 255, 0.98);
+  color: #1c2024;
+  box-shadow: 0 18px 34px rgba(20, 24, 31, 0.16);
+}
+
+@media (max-width: 767px) {
+  .quick-buy-sheet-tokyo {
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 82px);
+    padding: 0 10px;
+  }
+
+  .quick-buy-panel-tokyo {
+    max-height: min(78vh, 680px);
+    margin: 0 auto;
+    border-radius: 22px;
+  }
+}
+
+.quick-buy-panel-tokyo :deep(.theme-btn-primary) {
+  border-color: #000;
+  background: #000;
+  color: #fff;
+}
+
+.quick-buy-panel-tokyo :deep(.theme-btn-secondary) {
+  border-color: #d9d9e0;
+  background: #fff;
+  color: #1c2024;
 }
 </style>

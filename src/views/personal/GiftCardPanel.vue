@@ -250,7 +250,7 @@ const submitRedeem = async () => {
 }
 
 onMounted(() => {
-  if (!appStore.config) {
+  if (!appStore.configLoaded) {
     void appStore.loadConfig()
   }
 })

@@ -1,7 +1,7 @@
-<template>
-  <div class="min-h-screen theme-page pt-24 pb-16">
-    <div class="container mx-auto px-4">
-      <div class="mb-8 flex items-center justify-between">
+﻿<template>
+  <div class="guest-order-detail-page min-h-screen theme-page pt-24 pb-16">
+    <div class="tokyo-page-shell container mx-auto px-4">
+      <div class="guest-order-head mb-8 flex items-center justify-between">
         <div>
           <h1 class="text-3xl font-black theme-text-primary mb-2">{{ t('guestOrderDetail.title') }}</h1>
           <p class="theme-text-muted text-sm">{{ t('guestOrderDetail.subtitle') }}</p>
@@ -11,30 +11,39 @@
             t('guestOrderDetail.backSearch') }}</router-link>
       </div>
 
-      <div v-if="showAuthForm"
-        class="theme-panel rounded-2xl p-6 mb-6">
-        <h2 class="text-lg font-bold mb-2">{{ t('guestOrderDetail.authTitle') }}</h2>
-        <p class="text-xs theme-text-muted mb-4">{{ t('guestOrderDetail.authHint') }}</p>
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <input v-model="auth.email" type="email"
-            class="form-input-lg"
-            :placeholder="t('guestOrders.emailPlaceholder')" />
-          <input v-model="auth.order_password" type="password"
-            class="form-input-lg"
-            :placeholder="t('guestOrders.passwordPlaceholder')" />
-        </div>
-        <div v-if="authError" class="text-red-400 text-sm mt-4 bg-red-500/10 border border-red-500/20 rounded-lg p-3">
-          {{ authError }}
-        </div>
-        <div class="mt-4 flex items-center gap-3">
-          <button @click="handleAuthSubmit"
-            class="px-4 py-2 rounded-lg theme-btn-primary font-bold text-sm">
-            {{ t('guestOrderDetail.authSubmit') }}
-          </button>
-          <button type="button" @click="clearAuth"
-            class="text-xs theme-link-muted underline decoration-gray-300 dark:decoration-white/20">
-            {{ t('guestOrderDetail.authClear') }}
-          </button>
+      <div
+        v-if="showPasswordDialog"
+        class="fixed inset-0 z-40 flex items-center justify-center bg-black/35 px-4 backdrop-blur-sm"
+      >
+        <div class="w-full max-w-md rounded-3xl border theme-panel p-6 shadow-2xl">
+          <h2 class="text-xl font-black theme-text-primary">{{ t('guestOrderDetail.authTitle') }}</h2>
+          <p class="mt-2 text-sm theme-text-muted">{{ t('guestOrderDetail.authHint') }}</p>
+          <input
+            v-model="auth.order_password"
+            type="password"
+            class="mt-5 w-full form-input-lg"
+            :placeholder="t('guestOrderDetail.passwordPlaceholder')"
+            @keyup.enter="handleAuthSubmit"
+          />
+          <div v-if="authError" class="mt-4 rounded-xl border border-red-500/20 bg-red-500/10 p-3 text-sm text-red-400">
+            {{ authError }}
+          </div>
+          <div class="mt-5 flex items-center justify-between gap-3">
+            <button
+              type="button"
+              @click="clearAuth"
+              class="text-xs theme-link-muted underline decoration-gray-300 dark:decoration-white/20"
+            >
+              {{ t('guestOrderDetail.authClear') }}
+            </button>
+            <button
+              type="button"
+              @click="handleAuthSubmit"
+              class="px-4 py-2 rounded-lg theme-btn-primary font-bold text-sm"
+            >
+              {{ t('guestOrderDetail.authSubmit') }}
+            </button>
+          </div>
         </div>
       </div>
 
@@ -42,14 +51,9 @@
         class="h-40 theme-surface-muted border rounded-2xl animate-pulse">
       </div>
 
-      <div v-else-if="!order && !showAuthForm"
-        class="theme-panel rounded-2xl p-12 text-center">
-        <p class="theme-text-muted">{{ t('guestOrderDetail.notFound') }}</p>
-      </div>
-
-      <div v-else class="space-y-6">
-        <div class="theme-panel rounded-2xl p-6">
-          <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+      <div v-else-if="order" class="guest-order-stack space-y-6">
+        <div class="guest-order-hero theme-panel rounded-2xl p-6">
+          <div class="guest-order-hero-head flex flex-col md:flex-row md:items-center md:justify-between gap-4">
             <div>
               <div class="text-xs uppercase tracking-wider theme-text-muted">{{ t('orders.orderNo') }}</div>
               <div class="text-sm font-semibold theme-text-primary mt-1">{{ order.order_no }}</div>
@@ -72,81 +76,116 @@
           </div>
         </div>
 
-        <div class="theme-panel rounded-2xl p-6">
-          <h2 class="text-lg font-bold mb-4">{{ t('orderDetail.amountTitle') }}</h2>
-          <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
-            <div class="theme-surface-soft border rounded-xl p-4">
-              <div class="text-xs theme-text-muted">{{ t('orderDetail.amountOriginal') }}</div>
-              <div class="theme-text-primary font-mono mt-1">{{ formatMoney(order.original_amount,
-                order.currency) }}</div>
+        <div class="guest-order-priority-grid order-detail-priority-grid--solo">
+        <div v-if="priorityFulfillmentSource"
+          class="guest-order-fulfillment-card theme-panel rounded-2xl p-6">
+          <div class="order-detail-card-head flex items-start justify-between gap-3 mb-4">
+            <div>
+              <h2 class="text-lg font-bold">{{ priorityFulfillmentTitle }}</h2>
+              <p class="mt-1 text-sm theme-text-muted">
+                {{ priorityFulfillmentIsChild ? priorityFulfillmentOrderNo : t('guestOrderDetail.subtitle') }}
+              </p>
             </div>
-            <div class="theme-surface-soft border rounded-xl p-4">
-              <div class="text-xs theme-text-muted">{{ t('orderDetail.amountDiscount') }}</div>
-              <div class="theme-text-primary font-mono mt-1">{{ formatMoney(order.discount_amount,
-                order.currency) }}</div>
+            <div class="flex flex-wrap items-center justify-end gap-2">
+              <button v-if="isFulfillmentTruncated(priorityFulfillmentSource)"
+                class="inline-flex items-center gap-1 text-sm font-medium px-4 py-2 rounded-lg bg-blue-600 text-white hover:bg-blue-700 active:bg-blue-800 transition-colors shadow-sm disabled:opacity-50"
+                :disabled="fulfillmentDownloading"
+                @click="handleDownloadFulfillment(priorityFulfillmentOrderNo || order.order_no)">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3"/></svg>
+                {{ fulfillmentDownloading ? t('orderDetail.fulfillmentDownloading') : t('orderDetail.fulfillmentDownload') }}
+              </button>
+              <button v-if="priorityFulfillmentSource.status === 'delivered' && !isFulfillmentTruncated(priorityFulfillmentSource)"
+                class="inline-flex items-center gap-1 text-sm font-medium px-4 py-2 rounded-lg transition-colors shadow-sm"
+                :class="fulfillmentCopied ? 'bg-emerald-600 text-white' : 'bg-blue-600 text-white hover:bg-blue-700 active:bg-blue-800'"
+                @click="handleCopyFulfillment(priorityFulfillmentSource)">
+                <svg v-if="!fulfillmentCopied" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+                <svg v-else class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                {{ fulfillmentCopied ? t('orderDetail.fulfillmentCopied') : t('orderDetail.fulfillmentCopy') }}
+              </button>
             </div>
-            <div class="theme-surface-soft border rounded-xl p-4">
-              <div class="text-xs theme-text-muted">{{ t('orderDetail.amountTotal') }}</div>
-              <div class="theme-text-primary font-mono mt-1">{{ formatMoney(order.total_amount,
-                order.currency) }}</div>
+          </div>
+          <div class="order-detail-status-pills mb-4">
+            <span class="theme-badge px-3 py-1 text-xs font-medium">
+              {{ t('orderDetail.fulfillmentType') }}：{{ fulfillmentTypeLabelText(priorityFulfillmentSource.type) }}
+            </span>
+            <span class="theme-badge px-3 py-1 text-xs font-medium" :class="statusClass(priorityFulfillmentSource.status)">
+              {{ t('orderDetail.fulfillmentStatus') }}：{{ fulfillmentStatusLabelText(priorityFulfillmentSource.status) }}
+            </span>
+          </div>
+          <div v-if="isFulfillmentTruncated(priorityFulfillmentSource)" class="mt-4">
+            <div class="text-sm theme-text-muted mb-2">{{ t('orderDetail.fulfillmentTotalLines', { count: priorityFulfillmentSource.payload_line_count }) }}</div>
+            <div class="mb-2 rounded-lg bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 px-3 py-2 text-xs text-amber-700 dark:text-amber-400">
+              {{ t('orderDetail.fulfillmentTruncatedHint') }}
             </div>
-            <div v-if="hasDiscountAmount(order.member_discount_amount)" class="border border-amber-200 bg-amber-50/50 dark:border-amber-800 dark:bg-amber-950/30 rounded-xl p-4">
-              <div class="text-xs text-amber-700 dark:text-amber-400">{{ t('orderDetail.amountMemberDiscount') }}</div>
-              <div class="text-amber-700 dark:text-amber-400 font-mono mt-1">{{ formatMoney(order.member_discount_amount,
-                order.currency) }}</div>
+            <div class="theme-surface-soft border rounded-xl p-4 text-sm theme-text-secondary whitespace-pre-wrap break-all overflow-hidden max-h-64 overflow-y-auto">{{ priorityFulfillmentSource.payload }}</div>
+          </div>
+          <div v-else class="mt-4 space-y-3">
+            <div v-if="fulfillmentDeliveryLines(priorityFulfillmentSource).length"
+              class="theme-surface-soft border rounded-xl p-4 text-sm theme-text-secondary space-y-2 break-all overflow-hidden">
+              <div class="text-xs font-semibold uppercase tracking-[0.18em] theme-text-muted">
+                {{ t('orderDetail.fulfillmentDeliveryTitle') }}
+              </div>
+              <div class="space-y-1">
+                <div v-for="(line, index) in fulfillmentDeliveryLines(priorityFulfillmentSource)" :key="`fulfillment-${priorityFulfillmentOrderNo || order.order_no || 'order'}-${index}`">{{ line }}</div>
+              </div>
+            </div>
+            <div v-else-if="priorityFulfillmentSource.payload"
+              class="theme-surface-soft border rounded-xl p-4 text-sm theme-text-secondary whitespace-pre-wrap break-all overflow-hidden space-y-2">
+              <div class="text-xs font-semibold uppercase tracking-[0.18em] theme-text-muted">
+                {{ t('orderDetail.fulfillmentDeliveryTitle') }}
+              </div>
+              <div>{{ priorityFulfillmentSource.payload }}</div>
+            </div>
+            <div v-if="fulfillmentRemarkText(priorityFulfillmentSource)"
+              class="theme-surface-soft border rounded-xl p-4 text-sm theme-text-secondary whitespace-pre-wrap break-all overflow-hidden space-y-2">
+              <div class="text-xs font-semibold uppercase tracking-[0.18em] theme-text-muted">
+                {{ t('orderDetail.fulfillmentRemarkTitle') }}
+              </div>
+              <div>{{ fulfillmentRemarkText(priorityFulfillmentSource) }}</div>
+            </div>
+          </div>
+          <div v-if="priorityFulfillmentSource.status === 'delivered' && instructionBlocks(priorityFulfillmentItems).length"
+            class="mt-4 space-y-3">
+            <div v-for="(block, bi) in instructionBlocks(priorityFulfillmentItems)" :key="`guest-order-inst-${bi}`"
+              class="rounded-xl border border-blue-200 bg-blue-50/50 dark:border-blue-900 dark:bg-blue-950/30 p-4">
+              <div class="flex items-center gap-2 mb-2 text-sm font-semibold text-blue-700 dark:text-blue-300">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                {{ t('orderDetail.instructionsTitle') }}
+              </div>
+              <div class="prose prose-sm max-w-none dark:prose-invert theme-text-secondary break-words" v-html="block.html"></div>
+            </div>
+          </div>
+        </div>
+        <div v-else-if="prioritySubmissionSections.length"
+          class="guest-order-fulfillment-card theme-panel rounded-2xl p-6">
+          <div class="order-detail-card-head flex items-start justify-between gap-3 mb-4">
+            <div>
+              <h2 class="text-lg font-bold">{{ t('orderDetail.manualSubmissionTitle') }}</h2>
+              <p class="mt-1 text-sm theme-text-muted">{{ t('guestOrderDetail.subtitle') }}</p>
+            </div>
+            <span class="theme-badge px-3 py-1 text-xs font-medium">
+              {{ prioritySubmissionSections.length }} 项
+            </span>
+          </div>
+          <div class="space-y-4">
+            <div
+              v-for="section in prioritySubmissionSections"
+              :key="section.key"
+              class="theme-surface-soft border rounded-xl p-4"
+            >
+              <div class="text-sm font-semibold theme-text-primary">{{ section.title }}</div>
+              <div class="mt-3 space-y-2 text-sm theme-text-secondary">
+                <div v-for="row in section.rows" :key="`${section.key}-${row.key}`">
+                  <span class="theme-text-primary">{{ row.label }}</span>：{{ row.value }}
+                </div>
+              </div>
             </div>
           </div>
         </div>
 
-        <div v-if="showRefundRecordsCard" class="theme-panel rounded-2xl p-6">
-          <h2 class="text-lg font-bold mb-4">{{ t('orderDetail.refundRecordsTitle') }}</h2>
-          <div v-if="refundRecords.length > 0" class="overflow-x-auto rounded-xl border border-gray-200/70 dark:border-white/10">
-            <table class="min-w-full divide-y divide-gray-200 text-left text-sm dark:divide-white/10">
-              <thead class="bg-gray-50/80 text-xs uppercase tracking-wide text-gray-500 dark:bg-white/5 dark:text-gray-400">
-                <tr>
-                  <th class="px-4 py-3 font-semibold">{{ t('orderDetail.refundRecordTime') }}</th>
-                  <th class="px-4 py-3 font-semibold">{{ t('orderDetail.refundRecordAmount') }}</th>
-                  <th class="px-4 py-3 font-semibold">{{ t('orderDetail.refundRecordReason') }}</th>
-                </tr>
-              </thead>
-              <tbody class="divide-y divide-gray-200 dark:divide-white/10">
-                <tr
-                  v-for="(record, idx) in refundRecords"
-                  :key="`refund-record-row-${idx}`"
-                >
-                  <td class="px-4 py-3 text-xs theme-text-muted whitespace-nowrap">{{ formatDate(record.created_at) }}</td>
-                  <td class="px-4 py-3 font-mono text-sm theme-text-primary whitespace-nowrap">{{ formatMoney(record.amount, record.currency || order.currency) }}</td>
-                  <td class="px-4 py-3 text-xs theme-text-muted whitespace-pre-wrap break-words">{{ refundReasonText(record.remark) }}</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-          <div v-else class="text-sm theme-text-muted">{{ t('orderDetail.refundRecordsEmpty') }}</div>
         </div>
 
-        <div v-if="showTimeCard" class="theme-panel rounded-2xl p-6">
-          <h2 class="text-lg font-bold mb-4">{{ t('orderDetail.timeTitle') }}</h2>
-          <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
-            <div class="theme-surface-soft border rounded-xl p-4">
-              <div class="text-xs theme-text-muted">{{ t('orderDetail.createdAtLabel') }}</div>
-              <div class="theme-text-primary mt-1">{{ formatDate(order.created_at) }}</div>
-            </div>
-            <div v-if="order.paid_at" class="theme-surface-soft border rounded-xl p-4">
-              <div class="text-xs theme-text-muted">{{ t('orderDetail.paidAtLabel') }}</div>
-              <div class="theme-text-primary mt-1">{{ formatDate(order.paid_at) }}</div>
-            </div>
-            <div v-if="order.expires_at" class="theme-surface-soft border rounded-xl p-4">
-              <div class="text-xs theme-text-muted">{{ t('orderDetail.expiresAtLabel') }}</div>
-              <div class="theme-text-primary mt-1">{{ formatDate(order.expires_at) }}</div>
-            </div>
-            <div v-if="order.canceled_at" class="theme-surface-soft border rounded-xl p-4">
-              <div class="text-xs theme-text-muted">{{ t('orderDetail.canceledAtLabel') }}</div>
-              <div class="theme-text-primary mt-1">{{ formatDate(order.canceled_at) }}</div>
-            </div>
-          </div>
-        </div>
-
-        <div class="theme-panel rounded-2xl p-6">
+        <div v-if="!hasChildOrders" class="guest-order-items-card theme-panel rounded-2xl p-6">
           <h2 class="text-lg font-bold mb-4">{{ t('orderDetail.itemsTitle') }}</h2>
           <div v-if="order.items && order.items.length > 0" class="space-y-4">
             <div v-for="(item, idx) in order.items" :key="idx"
@@ -215,7 +254,7 @@
         </div>
 
         <div v-if="order.children && order.children.length > 0"
-          class="theme-panel rounded-2xl p-6">
+          class="guest-order-children-card theme-panel rounded-2xl p-6">
           <h2 class="text-lg font-bold mb-4">{{ t('orderDetail.childOrdersTitle') }}</h2>
           <div class="space-y-4">
             <div v-for="child in order.children" :key="child.id"
@@ -302,10 +341,9 @@
                 </div>
                 <div v-else class="text-sm theme-text-muted">{{ t('orderDetail.noItems') }}</div>
               </div>
-              <div class="mt-4">
+              <div v-if="!isPrimaryChildFulfillment(child)" class="mt-4">
                 <div class="flex items-center justify-between mb-3">
-                  <h3 class="text-sm font-semibold theme-text-primary">{{
-                    t('orderDetail.childFulfillmentTitle') }}</h3>
+                  <h3 class="text-sm font-semibold theme-text-primary">{{ childFulfillmentSectionTitle }}</h3>
                   <button v-if="child.fulfillment?.status === 'delivered'"
                     class="inline-flex items-center gap-1 text-xs font-medium px-3 py-1.5 rounded-lg transition-colors shadow-sm"
                     :class="fulfillmentCopied ? 'bg-emerald-600 text-white' : 'bg-blue-600 text-white hover:bg-blue-700 active:bg-blue-800'"
@@ -335,13 +373,30 @@
                     </div>
                     <div class="theme-surface-soft border rounded-xl p-4 text-sm theme-text-secondary whitespace-pre-wrap break-all overflow-hidden max-h-48 overflow-y-auto">{{ child.fulfillment.payload }}</div>
                   </div>
-                  <div v-else-if="fulfillmentDeliveryLines(child.fulfillment).length"
-                    class="mt-3 theme-surface-soft border rounded-xl p-4 text-sm theme-text-secondary space-y-1 break-all overflow-hidden">
-                    <div v-for="(line, index) in fulfillmentDeliveryLines(child.fulfillment)" :key="`child-fulfillment-${child.id}-${index}`">{{ line }}</div>
-                  </div>
-                  <div v-else-if="child.fulfillment.payload"
-                    class="mt-3 theme-surface-soft border rounded-xl p-4 text-sm theme-text-secondary whitespace-pre-wrap break-all overflow-hidden">
-                    {{ child.fulfillment.payload }}
+                  <div v-else class="mt-3 space-y-3">
+                    <div v-if="fulfillmentDeliveryLines(child.fulfillment).length"
+                      class="theme-surface-soft border rounded-xl p-4 text-sm theme-text-secondary space-y-2 break-all overflow-hidden">
+                      <div class="text-xs font-semibold uppercase tracking-[0.18em] theme-text-muted">
+                        {{ t('orderDetail.fulfillmentDeliveryTitle') }}
+                      </div>
+                      <div class="space-y-1">
+                        <div v-for="(line, index) in fulfillmentDeliveryLines(child.fulfillment)" :key="`child-fulfillment-${child.id}-${index}`">{{ line }}</div>
+                      </div>
+                    </div>
+                    <div v-else-if="child.fulfillment.payload"
+                      class="theme-surface-soft border rounded-xl p-4 text-sm theme-text-secondary whitespace-pre-wrap break-all overflow-hidden space-y-2">
+                      <div class="text-xs font-semibold uppercase tracking-[0.18em] theme-text-muted">
+                        {{ t('orderDetail.fulfillmentDeliveryTitle') }}
+                      </div>
+                      <div>{{ child.fulfillment.payload }}</div>
+                    </div>
+                    <div v-if="fulfillmentRemarkText(child.fulfillment)"
+                      class="theme-surface-soft border rounded-xl p-4 text-sm theme-text-secondary whitespace-pre-wrap break-all overflow-hidden space-y-2">
+                      <div class="text-xs font-semibold uppercase tracking-[0.18em] theme-text-muted">
+                        {{ t('orderDetail.fulfillmentRemarkTitle') }}
+                      </div>
+                      <div>{{ fulfillmentRemarkText(child.fulfillment) }}</div>
+                    </div>
                   </div>
                   <div v-if="child.fulfillment.status === 'delivered' && instructionBlocks(child.items).length"
                     class="mt-4 space-y-3">
@@ -361,59 +416,71 @@
           </div>
         </div>
 
-        <div v-if="order.fulfillment"
-          class="theme-panel rounded-2xl p-6">
-          <div class="flex items-center justify-between mb-4">
-            <h2 class="text-lg font-bold">{{ t('orderDetail.fulfillmentTitle') }}</h2>
-            <div class="flex items-center gap-2">
-              <button v-if="isFulfillmentTruncated(order.fulfillment)"
-                class="inline-flex items-center gap-1 text-sm font-medium px-4 py-2 rounded-lg bg-blue-600 text-white hover:bg-blue-700 active:bg-blue-800 transition-colors shadow-sm disabled:opacity-50"
-                :disabled="fulfillmentDownloading"
-                @click="handleDownloadFulfillment(order.order_no)">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3"/></svg>
-                {{ fulfillmentDownloading ? t('orderDetail.fulfillmentDownloading') : t('orderDetail.fulfillmentDownload') }}
-              </button>
-              <button v-if="order.fulfillment.status === 'delivered' && !isFulfillmentTruncated(order.fulfillment)"
-                class="inline-flex items-center gap-1 text-sm font-medium px-4 py-2 rounded-lg transition-colors shadow-sm"
-                :class="fulfillmentCopied ? 'bg-emerald-600 text-white' : 'bg-blue-600 text-white hover:bg-blue-700 active:bg-blue-800'"
-                @click="handleCopyFulfillment(order.fulfillment)">
-                <svg v-if="!fulfillmentCopied" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
-                <svg v-else class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
-                {{ fulfillmentCopied ? t('orderDetail.fulfillmentCopied') : t('orderDetail.fulfillmentCopy') }}
-              </button>
+        <div class="guest-order-amount-card theme-panel rounded-2xl p-6">
+          <h2 class="text-lg font-bold mb-4">{{ t('orderDetail.amountTitle') }}</h2>
+          <div class="grid grid-cols-1 gap-3 md:grid-cols-3 text-sm">
+            <div class="rounded-xl border theme-surface-soft px-4 py-3">
+              <div class="theme-text-muted">{{ t('orderDetail.amountOriginal') }}</div>
+              <div class="theme-text-primary font-mono mt-2">{{ formatMoney(order.original_amount, order.currency) }}</div>
+            </div>
+            <div class="rounded-xl border theme-surface-soft px-4 py-3">
+              <div class="theme-text-muted">{{ t('orderDetail.amountDiscount') }}</div>
+              <div class="theme-text-primary font-mono mt-2">{{ formatMoney(order.discount_amount, order.currency) }}</div>
+            </div>
+            <div v-if="hasDiscountAmount(order.member_discount_amount)" class="rounded-xl border border-amber-200 bg-amber-50/50 px-4 py-3 dark:border-amber-800 dark:bg-amber-950/30">
+              <div class="text-amber-700 dark:text-amber-400">{{ t('orderDetail.amountMemberDiscount') }}</div>
+              <div class="text-amber-700 dark:text-amber-400 font-mono mt-2">{{ formatMoney(order.member_discount_amount, order.currency) }}</div>
             </div>
           </div>
-          <div class="text-sm theme-text-muted">{{ t('orderDetail.fulfillmentType') }}：{{
-            fulfillmentTypeLabelText(order.fulfillment.type) }}</div>
-          <div class="text-sm theme-text-muted">{{ t('orderDetail.fulfillmentStatus') }}：{{
-            fulfillmentStatusLabelText(order.fulfillment.status) }}</div>
-          <div v-if="isFulfillmentTruncated(order.fulfillment)" class="mt-4">
-            <div class="text-sm theme-text-muted mb-2">{{ t('orderDetail.fulfillmentTotalLines', { count: order.fulfillment.payload_line_count }) }}</div>
-            <div class="mb-2 rounded-lg bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 px-3 py-2 text-xs text-amber-700 dark:text-amber-400">
-              {{ t('orderDetail.fulfillmentTruncatedHint') }}
-            </div>
-            <div class="theme-surface-soft border rounded-xl p-4 text-sm theme-text-secondary whitespace-pre-wrap break-all overflow-hidden max-h-64 overflow-y-auto">{{ order.fulfillment.payload }}</div>
-          </div>
-          <div v-else-if="fulfillmentDeliveryLines(order.fulfillment).length"
-            class="mt-4 theme-surface-soft border rounded-xl p-4 text-sm theme-text-secondary space-y-1 break-all overflow-hidden">
-            <div v-for="(line, index) in fulfillmentDeliveryLines(order.fulfillment)" :key="`fulfillment-${order.order_no || 'order'}-${index}`">{{ line }}</div>
-          </div>
-          <div v-else
-            class="mt-4 theme-surface-soft border rounded-xl p-4 text-sm theme-text-secondary whitespace-pre-wrap break-all overflow-hidden">
-            {{ order.fulfillment.payload }}
-          </div>
-          <div v-if="order.fulfillment.status === 'delivered' && instructionBlocks(order.items).length"
-            class="mt-4 space-y-3">
-            <div v-for="(block, bi) in instructionBlocks(order.items)" :key="`guest-order-inst-${bi}`"
-              class="rounded-xl border border-blue-200 bg-blue-50/50 dark:border-blue-900 dark:bg-blue-950/30 p-4">
-              <div class="flex items-center gap-2 mb-2 text-sm font-semibold text-blue-700 dark:text-blue-300">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                {{ t('orderDetail.instructionsTitle') }}
+          <div v-if="showTimeCard" class="mt-6 border-t border-gray-200/80 pt-6 dark:border-white/10">
+            <h3 class="text-sm font-bold theme-text-primary mb-4">{{ t('orderDetail.timeTitle') }}</h3>
+            <div class="grid grid-cols-1 gap-3 md:grid-cols-2 text-sm">
+              <div v-if="order.paid_at" class="rounded-xl border theme-surface-soft px-4 py-3">
+                <div class="theme-text-muted">{{ t('orderDetail.paidAtLabel') }}</div>
+                <div class="theme-text-primary mt-2">{{ formatDate(order.paid_at) }}</div>
               </div>
-              <div class="prose prose-sm max-w-none dark:prose-invert theme-text-secondary break-words" v-html="block.html"></div>
+              <div v-if="order.expires_at" class="rounded-xl border theme-surface-soft px-4 py-3">
+                <div class="theme-text-muted">{{ t('orderDetail.expiresAtLabel') }}</div>
+                <div class="theme-text-primary mt-2">{{ formatDate(order.expires_at) }}</div>
+              </div>
+              <div v-if="order.canceled_at" class="rounded-xl border theme-surface-soft px-4 py-3 md:col-span-2">
+                <div class="theme-text-muted">{{ t('orderDetail.canceledAtLabel') }}</div>
+                <div class="theme-text-primary mt-2">{{ formatDate(order.canceled_at) }}</div>
+              </div>
             </div>
           </div>
         </div>
+
+        <div v-if="showRefundRecordsCard" class="guest-order-refund-card theme-panel rounded-2xl p-6">
+          <h2 class="text-lg font-bold mb-4">{{ t('orderDetail.refundRecordsTitle') }}</h2>
+          <div v-if="refundRecords.length > 0" class="overflow-x-auto rounded-xl border border-gray-200/70 dark:border-white/10">
+            <table class="min-w-full divide-y divide-gray-200 text-left text-sm dark:divide-white/10">
+              <thead class="bg-gray-50/80 text-xs uppercase tracking-wide text-gray-500 dark:bg-white/5 dark:text-gray-400">
+                <tr>
+                  <th class="px-4 py-3 font-semibold">{{ t('orderDetail.refundRecordTime') }}</th>
+                  <th class="px-4 py-3 font-semibold">{{ t('orderDetail.refundRecordAmount') }}</th>
+                  <th class="px-4 py-3 font-semibold">{{ t('orderDetail.refundRecordReason') }}</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-gray-200 dark:divide-white/10">
+                <tr
+                  v-for="(record, idx) in refundRecords"
+                  :key="`refund-record-row-${idx}`"
+                >
+                  <td class="px-4 py-3 text-xs theme-text-muted whitespace-nowrap">{{ formatDate(record.created_at) }}</td>
+                  <td class="px-4 py-3 font-mono text-sm theme-text-primary whitespace-nowrap">{{ formatMoney(record.amount, record.currency || order.currency) }}</td>
+                  <td class="px-4 py-3 text-xs theme-text-muted whitespace-pre-wrap break-words">{{ refundReasonText(record.remark) }}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div v-else class="text-sm theme-text-muted">{{ t('orderDetail.refundRecordsEmpty') }}</div>
+        </div>
+
+      </div>
+      <div v-else-if="!showPasswordDialog"
+        class="theme-panel rounded-2xl p-12 text-center">
+        <p class="theme-text-muted">{{ emptyStateMessage || t('guestOrderDetail.notFound') }}</p>
       </div>
     </div>
   </div>
@@ -424,6 +491,7 @@ import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import DOMPurify from 'dompurify'
 import { guestOrderAPI } from '../api'
+import type { ApiBusinessError } from '../api/client'
 import { useAppStore } from '../stores/app'
 import { useI18n } from 'vue-i18n'
 import { orderStatusClass, orderStatusLabel } from '../utils/status'
@@ -441,9 +509,10 @@ const { t } = useI18n()
 
 const loading = ref(true)
 const order = ref<any>(null)
+const emptyStateMessage = ref('')
 const authError = ref('')
+const showPasswordDialog = ref(false)
 const auth = ref({
-  email: '',
   order_password: '',
 })
 const fulfillmentCopied = ref(false)
@@ -458,10 +527,10 @@ const handleDownloadFulfillment = async (orderNo: string) => {
   if (fulfillmentDownloading.value) return
   fulfillmentDownloading.value = true
   try {
-    const res = await guestOrderAPI.downloadFulfillment(orderNo, {
-      email: auth.value.email,
-      order_password: auth.value.order_password,
-    })
+    const params = auth.value.order_password.trim()
+      ? { order_password: auth.value.order_password.trim() }
+      : {}
+    const res = await guestOrderAPI.downloadFulfillment(orderNo, params)
     const blob = new Blob([res.data], { type: 'text/plain; charset=utf-8' })
     const url = URL.createObjectURL(blob)
     const a = document.createElement('a')
@@ -469,14 +538,15 @@ const handleDownloadFulfillment = async (orderNo: string) => {
     a.download = `fulfillment-${orderNo}.txt`
     a.click()
     URL.revokeObjectURL(url)
-  } catch {} finally {
+  } catch (error: any) {
+    handleAccessError(error as ApiBusinessError)
+  } finally {
     fulfillmentDownloading.value = false
   }
 }
 
 const handleCopyFulfillment = async (fulfillment: any) => {
-  const lines = fulfillmentDeliveryLines(fulfillment)
-  const text = lines.length > 0 ? lines.join('\n') : (fulfillment?.payload || '')
+  const text = fulfillmentCopyText(fulfillment)
   if (!text) return
   try {
     await copyText(text)
@@ -496,41 +566,124 @@ const showRefundRecordsCard = computed(() => {
   return status === 'refunded' || status === 'partially_refunded'
 })
 
+const childOrders = computed(() => {
+  const children = order.value?.children
+  return Array.isArray(children) ? children : []
+})
+
+const hasChildOrders = computed(() => childOrders.value.length > 0)
+
+const primaryChildWithFulfillment = computed(() => {
+  return childOrders.value.find((child: any) => child?.fulfillment) || null
+})
+
+const priorityFulfillmentSource = computed(() => {
+  if (order.value?.fulfillment) return order.value.fulfillment
+  return primaryChildWithFulfillment.value?.fulfillment || null
+})
+
+const priorityFulfillmentIsChild = computed(() => {
+  return !order.value?.fulfillment && Boolean(primaryChildWithFulfillment.value?.fulfillment)
+})
+
+const priorityFulfillmentOrderNo = computed(() => {
+  if (priorityFulfillmentIsChild.value) return String(primaryChildWithFulfillment.value?.order_no || '').trim()
+  return String(order.value?.order_no || '').trim()
+})
+
+const priorityFulfillmentTitle = computed(() => {
+  if (!priorityFulfillmentIsChild.value) return t('orderDetail.fulfillmentTitle')
+  return childOrders.value.length > 1 ? t('orderDetail.childFulfillmentTitle') : t('orderDetail.fulfillmentTitle')
+})
+
+const childFulfillmentSectionTitle = computed(() => {
+  return childOrders.value.length > 1 ? t('orderDetail.childFulfillmentTitle') : t('orderDetail.fulfillmentTitle')
+})
+
+const priorityFulfillmentItems = computed(() => {
+  if (priorityFulfillmentIsChild.value) {
+    return Array.isArray(primaryChildWithFulfillment.value?.items) ? primaryChildWithFulfillment.value.items : []
+  }
+  return Array.isArray(order.value?.items) ? order.value.items : []
+})
+
 const refundRecords = computed(() => {
   const records = order.value?.refund_records
   if (!Array.isArray(records)) return []
   return records
 })
 
+const prioritySubmissionSections = computed(() => {
+  const sources = [
+    ...(Array.isArray(order.value?.items) ? [{ prefix: '', items: order.value.items }] : []),
+  ]
+
+  return sources
+    .flatMap((source) => source.items.map((item: any, index: number) => ({ item, index, prefix: source.prefix })))
+    .map(({ item, index, prefix }) => {
+      const rows = manualSubmissionRows(item?.manual_form_submission, item?.manual_form_schema_snapshot)
+      if (!rows.length) return null
+      return {
+        key: String(item?.id || item?.sku_id || `${prefix}${index}`),
+        title: `${prefix}${getLocalizedText(item?.title) || `Item ${index + 1}`}`,
+        rows,
+      }
+    })
+    .filter(Boolean) as Array<{ key: string; title: string; rows: Array<{ key: string; label: string; value: string }> }>
+})
+
+const isPrimaryChildFulfillment = (child: any) => {
+  return Boolean(
+    priorityFulfillmentIsChild.value &&
+    primaryChildWithFulfillment.value &&
+    String(primaryChildWithFulfillment.value.id) === String(child?.id),
+  )
+}
+
 const loadSavedAuth = () => {
-  const saved = localStorage.getItem('guest_order_auth')
-  const savedAuth = saved ? JSON.parse(saved) : {}
+  const queryEmail = String(route.query.email || '').trim()
   auth.value = {
-    email: savedAuth.email || '',
-    order_password: savedAuth.order_password || '',
+    order_password: '',
+  }
+  if (queryEmail && !localStorage.getItem('guest_order_lookup')) {
+    localStorage.setItem('guest_order_lookup', JSON.stringify({ query: queryEmail }))
   }
 }
 
-const hasAuth = computed(() => Boolean(auth.value.email && auth.value.order_password))
-const showAuthForm = computed(() => !hasAuth.value || authError.value !== '')
+const persistAuth = () => {
+  localStorage.removeItem('guest_order_auth')
+}
+
+const handleAccessError = (error: ApiBusinessError) => {
+  const statusCode = Number(error?.statusCode || 0)
+  if (statusCode === 401) {
+    authError.value = error.message || t('guestOrderDetail.authRequired')
+    showPasswordDialog.value = true
+    emptyStateMessage.value = ''
+    return
+  }
+  showPasswordDialog.value = false
+  authError.value = ''
+  emptyStateMessage.value = error?.message || t('guestOrderDetail.notFound')
+}
 
 const loadOrder = async () => {
   loading.value = true
   try {
-    if (!hasAuth.value) {
-      order.value = null
-      authError.value = t('guestOrderDetail.authRequired')
-      return
-    }
-    const response = await guestOrderAPI.detail(String(route.params.order_no || '').trim(), {
-      email: auth.value.email,
-      order_password: auth.value.order_password,
+    const params = auth.value.order_password.trim()
+      ? { order_password: auth.value.order_password.trim() }
+      : {}
+    const response = await guestOrderAPI.detail(String(route.params.order_no || '').trim(), params, {
+      silentBusinessError: true,
     })
     order.value = response.data.data
+    emptyStateMessage.value = ''
     authError.value = ''
-  } catch (error) {
+    showPasswordDialog.value = false
+    persistAuth()
+  } catch (error: any) {
     order.value = null
-    authError.value = t('guestOrderDetail.authInvalid')
+    handleAccessError(error as ApiBusinessError)
   } finally {
     loading.value = false
   }
@@ -706,14 +859,15 @@ const orderItemSkuText = (item: any) => {
   })
 }
 
-const fulfillmentDeliveryLines = (fulfillment: any) => {
+const fulfillmentDeliveryData = (fulfillment: any) => {
   const deliveryData = fulfillment?.delivery_data || fulfillment?.logistics
+  return deliveryData && typeof deliveryData === 'object' ? deliveryData : null
+}
+
+const fulfillmentDeliveryLines = (fulfillment: any) => {
+  const deliveryData = fulfillmentDeliveryData(fulfillment)
   const lines: string[] = []
-  if (deliveryData && typeof deliveryData === 'object') {
-    const note = String(deliveryData.note || '').trim()
-    if (note) {
-      lines.push(note)
-    }
+  if (deliveryData) {
     const entries = Array.isArray(deliveryData.entries) ? deliveryData.entries : []
     entries.forEach((entry: any) => {
       const key = String(entry?.key || '').trim()
@@ -733,40 +887,58 @@ const fulfillmentDeliveryLines = (fulfillment: any) => {
   return lines
 }
 
+const fulfillmentRemarkText = (fulfillment: any) => {
+  const deliveryData = fulfillmentDeliveryData(fulfillment)
+  if (!deliveryData) return ''
+  return String(deliveryData.note || '').trim()
+}
+
+const fulfillmentCopyText = (fulfillment: any) => {
+  const lines = fulfillmentDeliveryLines(fulfillment)
+  const remark = fulfillmentRemarkText(fulfillment)
+  const parts: string[] = []
+  if (lines.length) {
+    parts.push(lines.join('\n'))
+  } else {
+    const payload = String(fulfillment?.payload || '').trim()
+    if (payload) parts.push(payload)
+  }
+  if (remark) {
+    parts.push(`${t('orderDetail.fulfillmentRemarkTitle')}：${remark}`)
+  }
+  return parts.join('\n\n').trim()
+}
+
 onMounted(() => {
   if (!route.params.order_no) {
     router.push('/guest/orders')
     return
   }
   loadSavedAuth()
-  loadOrder()
+  void loadOrder()
 })
-
-const persistAuth = () => {
-  localStorage.setItem('guest_order_auth', JSON.stringify({
-    email: auth.value.email,
-    order_password: auth.value.order_password,
-  }))
-}
 
 const handleAuthSubmit = async () => {
   authError.value = ''
-  if (!hasAuth.value) {
+  if (!auth.value.order_password.trim()) {
     authError.value = t('guestOrderDetail.authRequired')
     return
   }
-  persistAuth()
   await debouncedLoadOrder()
 }
 
 const clearAuth = () => {
   localStorage.removeItem('guest_order_auth')
-  auth.value = { email: '', order_password: '' }
+  auth.value = { order_password: '' }
   order.value = null
-  authError.value = t('guestOrderDetail.authRequired')
+  authError.value = ''
+  showPasswordDialog.value = false
+  emptyStateMessage.value = ''
+  void loadOrder()
 }
 
 onUnmounted(() => {
   debouncedLoadOrder.cancel()
 })
 </script>
+

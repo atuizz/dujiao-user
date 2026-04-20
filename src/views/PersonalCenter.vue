@@ -1,7 +1,7 @@
 <template>
-  <div class="relative min-h-screen overflow-hidden theme-page pt-24 pb-16">
-    <div class="container relative z-10 mx-auto px-4">
-      <header class="mb-8 rounded-3xl border theme-panel-soft p-6 shadow-xl backdrop-blur-sm lg:p-8">
+  <div class="personal-center-page relative min-h-screen overflow-hidden theme-page pt-24 pb-16">
+    <div :class="shellClass" class="personal-center-shell relative z-10">
+      <header class="personal-center-hero mb-8 rounded-3xl border theme-panel-soft p-6 shadow-xl backdrop-blur-sm lg:p-8">
         <div class="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
           <div>
             <p class="text-xs font-semibold uppercase tracking-[0.24em] theme-text-accent">
@@ -38,7 +38,7 @@
 
       <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
         <aside class="lg:col-span-3">
-          <div class="rounded-2xl border theme-panel-soft p-4 shadow-sm backdrop-blur-sm lg:sticky lg:top-24">
+          <div class="personal-center-nav-card rounded-2xl border theme-panel-soft p-4 shadow-sm backdrop-blur-sm lg:sticky lg:top-24">
             <div class="hidden flex-col gap-2 lg:flex">
               <button
                 v-for="item in sectionItems"
@@ -85,7 +85,7 @@
           </div>
         </aside>
 
-        <section class="space-y-6 lg:col-span-9">
+        <section class="personal-center-content space-y-6 lg:col-span-9">
           <div
             v-if="globalAlert"
             class="rounded-2xl border px-4 py-3 text-sm shadow-sm"
@@ -287,6 +287,7 @@ import { HomeIcon, ShoppingBagIcon, WalletIcon, GiftIcon, ShieldCheckIcon, UserC
 import { getImageUrl } from '../utils/image'
 import { orderStatusClass, orderStatusLabel } from '../utils/status'
 import { pageAlertClass, type PageAlert } from '../utils/alerts'
+import { useAppStore } from '../stores/app'
 import { useUserProfileStore } from '../stores/userProfile'
 import ProfilePanel from './personal/ProfilePanel.vue'
 import SecurityPanel from './personal/SecurityPanel.vue'
@@ -304,6 +305,7 @@ const props = withDefaults(defineProps<{ section?: PersonalSection }>(), {
 
 const router = useRouter()
 const { t, locale } = useI18n()
+const appStore = useAppStore()
 const userProfileStore = useUserProfileStore()
 
 const sectionItems: Array<{ key: PersonalSection; label: string; icon: Component }> = [
@@ -330,6 +332,8 @@ const sectionRouteMap: Record<PersonalSection, string> = {
 
 const currentSection = computed<PersonalSection>(() => props.section)
 const globalAlert = ref<PageAlert | null>(null)
+const isTokyoMode = computed(() => String(appStore.config?.template_mode || 'card') === 'tokyo')
+const shellClass = computed(() => isTokyoMode.value ? 'tokyo-page-shell' : 'container mx-auto px-4')
 
 const displayInitial = computed(() => {
   const name = userProfileStore.displayName || ''

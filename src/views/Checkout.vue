@@ -1,12 +1,12 @@
 <template>
-  <div class="min-h-screen theme-page pt-24 pb-16">
-    <div class="container mx-auto px-4">
-      <div class="mb-8">
+  <div class="checkout-page min-h-screen theme-page pt-24 pb-16">
+    <div class="tokyo-page-shell container mx-auto px-4">
+      <div class="checkout-page-head mb-8">
         <h1 class="mb-2 text-3xl font-black theme-text-primary">{{ t('checkout.title') }}</h1>
         <p class="text-sm theme-text-secondary">{{ t('checkout.subtitle') }}</p>
       </div>
 
-      <div class="mb-8 rounded-2xl border theme-border theme-panel-soft p-4 backdrop-blur">
+      <div class="checkout-flow-bar mb-8 rounded-2xl border theme-border theme-panel-soft p-4 backdrop-blur">
         <div class="flex items-center">
           <template v-for="(step, idx) in flowSteps" :key="step.key">
             <div class="flex items-center gap-2" :class="idx === 0 ? '' : 'flex-1'">
@@ -31,7 +31,7 @@
 
       <div
         v-if="cartItems.length === 0"
-        class="rounded-2xl border theme-panel p-12 text-center"
+        class="checkout-empty-card rounded-2xl border theme-panel p-12 text-center"
       >
         <p class="mb-6 theme-text-muted">{{ t('checkout.empty') }}</p>
         <router-link
@@ -44,13 +44,13 @@
 
       <div v-else class="grid grid-cols-1 gap-8 lg:grid-cols-3">
         <div class="space-y-6 lg:col-span-2">
-          <div class="rounded-2xl border theme-panel p-6">
+          <div class="checkout-items-card rounded-2xl border theme-panel p-6">
             <h2 class="mb-4 text-lg font-bold theme-text-primary">{{ t('checkout.itemsTitle') }}</h2>
             <div class="space-y-4">
               <div
                 v-for="item in cartItems"
                 :key="cartItemKey(item)"
-                class="rounded-xl border p-4"
+                class="checkout-item-card rounded-xl border p-4"
                 :class="itemStockExceeded(item)
                   ? 'border-amber-200 bg-amber-50/60 dark:border-amber-700 dark:bg-amber-950/20'
                   : 'border-gray-100 bg-gray-50 dark:border-white/10 dark:bg-black/20'"
@@ -125,7 +125,7 @@
           </div>
 
           <CheckoutManualForm
-            :manual-form-products="manualFormProducts"
+            :manual-form-products="visibleManualFormProducts"
             v-model="manualFormData"
             :submit-attempted="submitAttempted"
             :get-manual-field-label="getManualFieldLabel"
@@ -133,19 +133,9 @@
             :manual-field-error="manualFieldError"
           />
 
-          <div class="rounded-2xl border theme-panel p-6">
-            <h2 class="mb-4 text-lg font-bold theme-text-primary">{{ t('checkout.couponTitle') }}</h2>
-            <input
-              v-model="couponCode"
-              type="text"
-              class="w-full form-input-lg"
-              :placeholder="t('checkout.couponPlaceholder')"
-            />
-          </div>
-
           <div
             v-if="!userAuthStore.isAuthenticated"
-            class="space-y-4 rounded-2xl border theme-panel p-6"
+            class="checkout-mode-card space-y-4 rounded-2xl border theme-panel p-6"
           >
             <h2 class="text-lg font-bold theme-text-primary">{{ t('checkout.modeTitle') }}</h2>
             <div class="flex flex-wrap gap-3">
@@ -166,22 +156,26 @@
               </router-link>
             </div>
 
-            <div v-if="checkoutMode === 'guest'" class="grid grid-cols-1 gap-4 md:grid-cols-2">
+            <div v-if="checkoutMode === 'guest'" class="grid max-w-3xl grid-cols-1 gap-4 md:grid-cols-2">
               <input
                 v-model="guestEmail"
                 type="email"
+                name="guest_order_notice_email"
+                autocomplete="off"
                 class="w-full form-input-lg"
-                :placeholder="t('checkout.guestEmailPlaceholder')"
+                placeholder="请输入邮箱账号"
               />
               <input
                 v-model="guestPassword"
                 type="password"
+                name="guest_order_access_password"
+                autocomplete="new-password"
                 class="w-full form-input-lg"
                 :placeholder="t('checkout.guestPasswordPlaceholder')"
               />
             </div>
 
-            <div v-if="checkoutMode === 'guest' && guestCaptchaEnabled" class="space-y-2">
+            <div v-if="checkoutMode === 'guest' && guestCaptchaEnabled" class="max-w-sm space-y-2">
               <p class="text-xs font-semibold uppercase tracking-[0.14em] theme-text-muted">{{ t('auth.common.captchaLabel') }}</p>
               <ImageCaptcha
                 v-if="captchaProvider === 'image'"
@@ -211,7 +205,7 @@
           </div>
         </div>
 
-        <div class="h-fit rounded-2xl border theme-panel p-6 lg:sticky lg:top-24">
+        <div class="checkout-summary-card h-fit rounded-2xl border theme-panel p-6 lg:sticky lg:top-24">
           <h2 class="mb-4 text-lg font-bold theme-text-primary">{{ t('checkout.submitTitle') }}</h2>
           <div class="mb-4 rounded-lg border theme-surface-soft p-3 text-xs theme-text-muted">
             {{ t('checkout.submitHint') }}
@@ -237,6 +231,17 @@
             <div v-if="Number(previewMemberDiscount) > 0" class="flex items-center justify-between">
               <span>{{ t('checkout.previewMemberDiscount') }}</span>
               <span class="font-mono text-amber-600 dark:text-amber-300">-{{ formatPrice(previewMemberDiscount, previewCurrency) }}</span>
+            </div>
+            <div class="border-t theme-border pt-3">
+              <label class="mb-2 block text-xs font-semibold uppercase tracking-[0.14em] theme-text-muted">
+                {{ t('checkout.couponTitle') }}
+              </label>
+              <input
+                v-model="couponCode"
+                type="text"
+                class="h-11 w-full rounded-xl border theme-border bg-white px-3 text-sm theme-text-primary outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20 dark:bg-black/20"
+                :placeholder="t('checkout.couponPlaceholder')"
+              />
             </div>
             <div class="flex items-center justify-between border-t theme-border pt-3 theme-text-primary">
               <span class="font-semibold">{{ t('checkout.previewTotal') }}</span>
@@ -371,6 +376,7 @@ const cartItems = computed<CartItem[]>(() => {
 const totalItems = computed(() => cartItems.value.reduce((sum, item) => sum + item.quantity, 0))
 const couponCode = ref('')
 const normalizedCouponCode = computed(() => couponCode.value.trim())
+const couponPrefillApplied = ref(false)
 const submitting = ref(false)
 const error = ref('')
 const preview = ref<any>(null)
@@ -568,6 +574,7 @@ interface ManualFormProduct {
   productId: number
   title: any
   fields: ManualFormField[]
+  allFields: ManualFormField[]
   skuCount: number
 }
 
@@ -622,6 +629,18 @@ const compileManualRegex = (rawRegex?: string) => {
 const manualFormData = ref<Record<string, Record<string, any>>>({})
 const submitAttempted = ref(false)
 
+const manualPrefillByProduct = computed<Record<string, Record<string, any>>>(() => {
+  const result: Record<string, Record<string, any>> = {}
+  cartItems.value.forEach((item) => {
+    const productId = Number(item.productId)
+    if (!Number.isFinite(productId) || productId <= 0) return
+    const source = item.prefillManualFields
+    if (!source || typeof source !== 'object' || Array.isArray(source)) return
+    result[String(Math.trunc(productId))] = { ...(result[String(Math.trunc(productId))] || {}), ...source }
+  })
+  return result
+})
+
 const normalizeManualFormSchema = (rawSchema: any): ManualFormField[] => {
   const rawFields = Array.isArray(rawSchema?.fields) ? rawSchema.fields : []
   return rawFields
@@ -653,16 +672,37 @@ const normalizeManualFormSchema = (rawSchema: any): ManualFormField[] => {
     .filter(Boolean) as ManualFormField[]
 }
 
+function shouldReuseManualContactField(_field: ManualFormField) {
+  return false
+}
+
+function isHiddenManualField(product: ManualFormProduct, field: ManualFormField) {
+  return shouldReuseManualContactField(field)
+    && !product.fields.some((visibleField) => visibleField.key === field.key)
+}
+
+function getManualFieldRawValue(
+  product: ManualFormProduct,
+  field: ManualFormField,
+  values: Record<string, any>,
+) {
+  if (isHiddenManualField(product, field)) {
+    return userAuthStore.isAuthenticated ? authenticatedContactEmail.value : guestEmail.value.trim()
+  }
+  return values[field.key]
+}
+
 const manualFormProducts = computed<ManualFormProduct[]>(() => {
   const grouped = new Map<number, ManualFormProduct>()
   cartItems.value.forEach((item) => {
     if (item.fulfillmentType !== 'manual' && item.fulfillmentType !== 'upstream') {
       return
     }
-    const fields = normalizeManualFormSchema(item.manualFormSchema)
-    if (fields.length === 0) {
+    const allFields = normalizeManualFormSchema(item.manualFormSchema)
+    if (allFields.length === 0) {
       return
     }
+    const fields = allFields
     const productId = Number(item.productId)
     if (!Number.isFinite(productId) || productId <= 0) {
       return
@@ -678,26 +718,64 @@ const manualFormProducts = computed<ManualFormProduct[]>(() => {
       productId: normalizedProductId,
       title: item.title,
       fields,
+      allFields,
       skuCount: 1,
     })
   })
   return Array.from(grouped.values())
 })
 
-watch(manualFormProducts, (products) => {
+const visibleManualFormProducts = computed(() => manualFormProducts.value.filter((product) => product.fields.length > 0))
+
+const guestEmailPrefill = computed(() => {
+  for (const product of manualFormProducts.value) {
+    const prefill = manualPrefillByProduct.value[product.itemKey] || {}
+    for (const rawValue of Object.values(prefill)) {
+      const text = rawValue == null ? '' : String(rawValue).trim()
+      if (emailPattern.test(text)) {
+        return text
+      }
+    }
+  }
+  return ''
+})
+
+const guestEmailPrefillSource = ref('')
+
+watch(guestEmailPrefill, (value) => {
+  if (userAuthStore.isAuthenticated) return
+  if (!guestEmail.value.trim() || guestEmail.value.trim() === guestEmailPrefillSource.value) {
+    guestEmail.value = value
+  }
+  guestEmailPrefillSource.value = value
+  guestPassword.value = ''
+}, { immediate: true })
+
+watch(visibleManualFormProducts, (products) => {
   const nextData: Record<string, Record<string, any>> = {}
   products.forEach((product) => {
     const key = product.itemKey
     const current = manualFormData.value[key] || {}
+    const prefill = manualPrefillByProduct.value[key] || {}
     const formValues: Record<string, any> = {}
     product.fields.forEach((field) => {
       const currentValue = current[field.key]
       if (field.type === 'checkbox') {
-        formValues[field.key] = Array.isArray(currentValue)
-          ? currentValue.map((item: any) => String(item)).filter(Boolean)
+        if (Array.isArray(currentValue) && currentValue.length > 0) {
+          formValues[field.key] = currentValue.map((item: any) => String(item)).filter(Boolean)
+          return
+        }
+        const prefillValue = prefill[field.key]
+        formValues[field.key] = Array.isArray(prefillValue)
+          ? prefillValue.map((item: any) => String(item)).filter(Boolean)
           : []
       } else {
-        formValues[field.key] = currentValue == null ? '' : String(currentValue)
+        if (currentValue != null && String(currentValue).trim() !== '') {
+          formValues[field.key] = String(currentValue)
+          return
+        }
+        const prefillValue = prefill[field.key]
+        formValues[field.key] = prefillValue == null ? '' : String(prefillValue)
       }
     })
     nextData[key] = formValues
@@ -705,17 +783,34 @@ watch(manualFormProducts, (products) => {
   manualFormData.value = nextData
 }, { immediate: true, deep: true })
 
-const resolveLocalizedText = (jsonData?: Record<string, string>, fallback = '') => {
+function resolveLocalizedText(jsonData?: Record<string, string>, fallback = '') {
   if (!jsonData) return fallback
   const locale = appStore.locale
   return jsonData[locale] || jsonData['zh-CN'] || jsonData['en-US'] || fallback
 }
 
-const getManualFieldLabel = (field: ManualFormField) => {
+const authenticatedContactEmail = computed(() => String(userAuthStore.user?.email || '').trim())
+
+function getManualFieldLabel(field: ManualFormField) {
   return resolveLocalizedText(field.label, field.key)
 }
 
-const getManualFieldPlaceholder = (field: ManualFormField) => {
+function getManualFieldSearchText(field: ManualFormField) {
+  return [
+    field.key,
+    getManualFieldLabel(field),
+    resolveLocalizedText(field.placeholder, ''),
+  ].join(' ')
+}
+
+function isManualEmailField(field: ManualFormField) {
+  return /email|mail|邮箱|邮件/i.test(getManualFieldSearchText(field))
+}
+
+function getManualFieldPlaceholder(field: ManualFormField) {
+  if (isManualEmailField(field)) {
+    return '请输入邮箱账号'
+  }
   return resolveLocalizedText(field.placeholder, '')
 }
 
@@ -739,9 +834,10 @@ const manualFormValidation = computed(() => {
 
   manualFormProducts.value.forEach((product) => {
     const values = manualFormData.value[product.itemKey] || {}
-    product.fields.forEach((field) => {
+    product.allFields.forEach((field) => {
       const fieldLabel = getManualFieldLabel(field)
-      const rawValue = values[field.key]
+      const hiddenField = isHiddenManualField(product, field)
+      const rawValue = getManualFieldRawValue(product, field, values)
       if (field.type === 'checkbox') {
         const list = Array.isArray(rawValue)
           ? rawValue.map((item: any) => String(item).trim()).filter(Boolean)
@@ -757,6 +853,13 @@ const manualFormValidation = computed(() => {
       }
 
       const text = rawValue == null ? '' : String(rawValue).trim()
+      if (hiddenField && !text) {
+        if (!userAuthStore.isAuthenticated) {
+          return
+        }
+        setError(product.itemKey, field, '当前账号未绑定邮箱，暂无法提交订单')
+        return
+      }
       if (field.required && !text) {
         setError(product.itemKey, field, t('checkout.manualFormFieldRequired', { name: fieldLabel }))
         return
@@ -813,8 +916,8 @@ const buildManualFormDataPayload = () => {
   manualFormProducts.value.forEach((product) => {
     const values = manualFormData.value[product.itemKey] || {}
     const row: Record<string, any> = {}
-    product.fields.forEach((field) => {
-      const rawValue = values[field.key]
+    product.allFields.forEach((field) => {
+      const rawValue = getManualFieldRawValue(product, field, values)
       if (field.type === 'checkbox') {
         const list = Array.isArray(rawValue)
           ? rawValue.map((item: any) => String(item).trim()).filter(Boolean)
@@ -834,7 +937,10 @@ const buildManualFormDataPayload = () => {
   return payload
 }
 
-const manualFormFingerprint = computed(() => JSON.stringify(manualFormData.value))
+const manualFormFingerprint = computed(() => JSON.stringify({
+  data: manualFormData.value,
+  contactEmail: authenticatedContactEmail.value,
+}))
 
 const flowSteps = computed(() => {
   if (isBuyNowMode.value) {
@@ -863,6 +969,16 @@ const guestCaptchaEnabled = computed(() => {
   return !!captchaConfig.value?.scenes?.guest_create_order && captchaProvider.value !== 'none'
 })
 const guestTurnstileSiteKey = computed(() => String(captchaConfig.value?.turnstile?.site_key || ''))
+const guestCaptchaComplete = computed(() => {
+  if (!guestCaptchaEnabled.value) return true
+  if (captchaProvider.value === 'image') {
+    return Boolean(guestCaptchaPayload.value.captcha_id && guestCaptchaPayload.value.captcha_code)
+  }
+  if (captchaProvider.value === 'turnstile') {
+    return Boolean(guestTurnstileToken.value)
+  }
+  return false
+})
 
 const getGuestCaptchaPayload = (): CaptchaPayload | undefined => {
   if (!guestCaptchaEnabled.value) return undefined
@@ -897,15 +1013,8 @@ const canSubmit = computed(() => {
   if (requiresOnlineChannel.value && selectedChannelAmountHint.value) return false
   if (userAuthStore.isAuthenticated) return true
   if (checkoutMode.value !== 'guest') return false
-  if (!guestEmail.value.trim() || !guestPassword.value.trim() || !guestEmailValid.value) return false
-  if (!guestCaptchaEnabled.value) return true
-  if (captchaProvider.value === 'image') {
-    return Boolean(guestCaptchaPayload.value.captcha_id && guestCaptchaPayload.value.captcha_code)
-  }
-  if (captchaProvider.value === 'turnstile') {
-    return Boolean(guestTurnstileToken.value)
-  }
-  return false
+  if (!guestEmail.value.trim() || !guestEmailValid.value) return false
+  return guestCaptchaComplete.value
 })
 
 const submitBlockedReason = computed(() => {
@@ -923,15 +1032,10 @@ const submitBlockedReason = computed(() => {
   if (requiresOnlineChannel.value && selectedChannelAmountHint.value) return selectedChannelAmountHint.value
   if (userAuthStore.isAuthenticated) return ''
   if (checkoutMode.value !== 'guest') return t('checkout.errors.loginOrGuest')
-  if (!guestEmail.value.trim() || !guestPassword.value.trim()) return t('checkout.errors.missingGuest')
+  if (!guestEmail.value.trim()) return t('checkout.errors.missingGuest')
   if (!guestEmailValid.value) return t('error.email_invalid')
-  if (guestCaptchaEnabled.value) {
-    if (captchaProvider.value === 'image' && (!guestCaptchaPayload.value.captcha_id || !guestCaptchaPayload.value.captcha_code)) {
-      return t('auth.common.captchaRequired')
-    }
-    if (captchaProvider.value === 'turnstile' && !guestTurnstileToken.value) {
-      return t('auth.common.captchaRequired')
-    }
+  if (guestCaptchaEnabled.value && !guestCaptchaComplete.value) {
+    return t('auth.common.captchaRequired')
   }
   return ''
 })
@@ -1025,7 +1129,7 @@ const loadPreview = async () => {
     couponRefreshing.value = false
     return
   }
-  if (isGuestCheckout.value && (!guestEmail.value.trim() || !guestPassword.value.trim() || !guestEmailValid.value)) {
+  if (isGuestCheckout.value && (!guestEmail.value.trim() || !guestEmailValid.value)) {
     preview.value = null
     orderPaymentChannels.value = []
     previewError.value = ''
@@ -1061,7 +1165,7 @@ const loadPreview = async () => {
       response = await guestOrderAPI.preview({
         ...payload,
         email: guestEmail.value.trim(),
-        order_password: guestPassword.value,
+        order_password: guestPassword.value.trim() || undefined,
       })
     }
 
@@ -1101,6 +1205,8 @@ const clearSourceStore = () => {
   }
 }
 
+const buildGuestPaymentPasswordTransferKey = (orderNo: string) => `guest_order_payment_password_once:${String(orderNo || '').trim()}`
+
 const handleSubmit = async () => {
   submitAttempted.value = true
   error.value = ''
@@ -1133,18 +1239,24 @@ const handleSubmit = async () => {
       const response = await guestOrderAPI.createAndPay({
         ...payload,
         email: guestEmail.value.trim(),
-        order_password: guestPassword.value,
+        order_password: guestPassword.value.trim() || undefined,
         captcha_payload: getGuestCaptchaPayload(),
       })
       localStorage.setItem('guest_order_auth', JSON.stringify({
         email: guestEmail.value.trim(),
-        order_password: guestPassword.value,
       }))
       responseData = response.data.data
     }
 
     if (!responseData?.order_no) {
       throw new Error(t('checkout.errors.submitFailed'))
+    }
+
+    if (!userAuthStore.isAuthenticated) {
+      const orderPassword = guestPassword.value.trim()
+      if (orderPassword) {
+        sessionStorage.setItem(buildGuestPaymentPasswordTransferKey(responseData.order_no), orderPassword)
+      }
     }
 
     clearSourceStore()
@@ -1187,6 +1299,20 @@ watch(normalizedCouponCode, (value, previous) => {
   previewError.value = ''
 })
 
+watch(cartItems, (items) => {
+  if (couponPrefillApplied.value) return
+  const prefillCoupon = items
+    .map((item) => String(item.prefillCouponCode || '').trim())
+    .find(Boolean)
+  if (!prefillCoupon) return
+  if (couponCode.value.trim()) {
+    couponPrefillApplied.value = true
+    return
+  }
+  couponCode.value = prefillCoupon
+  couponPrefillApplied.value = true
+}, { immediate: true, deep: true })
+
 watch(
   () => [userAuthStore.isAuthenticated, requiresOnlineChannel.value, expectedOnlinePayCents.value, preview.value?.total_amount],
   () => {
@@ -1220,9 +1346,11 @@ const loadWalletBalance = async () => {
 }
 
 onMounted(async () => {
-  if (!appStore.config) {
+  if (!appStore.configLoaded) {
     await appStore.loadConfig()
   }
+  guestEmail.value = guestEmailPrefill.value
+  guestPassword.value = ''
   await syncCartStockSnapshots()
   debouncedLoadPreview()
   loadWalletBalance()

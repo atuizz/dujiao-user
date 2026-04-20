@@ -26,6 +26,12 @@ interface RequestOptions {
     [key: string]: any
 }
 
+export interface ApiBusinessError extends Error {
+    silentBusinessError?: boolean
+    statusCode?: number
+    responseData?: ApiResponse
+}
+
 function buildUrl(base: string, path: string, params?: Record<string, any>): string {
     const url = `${base}${path}`
     if (!params) return url
@@ -118,6 +124,19 @@ function createClient(injectAuth: boolean) {
 
         // Blob response
         if (opts.blob) {
+            const contentType = (response.headers.get('content-type') || '').toLowerCase()
+            if (contentType.includes('application/json')) {
+                const data = await response.json() as ApiResponse
+                const fallbackMessage = data?.msg || getHttpErrorMessage(response.status)
+                if (!response.ok || data.status_code !== 0) {
+                    const businessError = new Error(fallbackMessage) as ApiBusinessError
+                    businessError.silentBusinessError = Boolean(opts.silentBusinessError)
+                    businessError.statusCode = data?.status_code || response.status
+                    businessError.responseData = data
+                    return Promise.reject(businessError)
+                }
+                return { data }
+            }
             if (!response.ok) {
                 const message = getHttpErrorMessage(response.status)
                 console.error('HTTP Error:', message)
@@ -149,6 +168,19 @@ function createClient(injectAuth: boolean) {
             return Promise.reject(new Error(t('common.api.responseMissing')))
         }
 
+        const buildBusinessError = (
+            message: string,
+            statusCode: number,
+            responseData?: ApiResponse,
+            silentBusinessError = false,
+        ) => {
+            const businessError = new Error(message) as ApiBusinessError
+            businessError.silentBusinessError = silentBusinessError
+            businessError.statusCode = statusCode
+            businessError.responseData = responseData
+            return businessError
+        }
+
         // HTTP error with JSON body
         if (!response.ok) {
             const status = response.status
@@ -159,7 +191,7 @@ function createClient(injectAuth: boolean) {
                 window.location.href = '/auth/login'
             }
             console.error('HTTP Error:', message)
-            return Promise.reject(new Error(message))
+            return Promise.reject(buildBusinessError(message, data?.status_code || status, data))
         }
 
         // Business error check
@@ -176,9 +208,7 @@ function createClient(injectAuth: boolean) {
             if (!silentBusinessError) {
                 console.error('API Error:', errorMessage)
             }
-            const businessError = new Error(errorMessage) as Error & { silentBusinessError?: boolean }
-            businessError.silentBusinessError = silentBusinessError
-            return Promise.reject(businessError)
+            return Promise.reject(buildBusinessError(errorMessage, data.status_code, data, silentBusinessError))
         }
 
         return { data }

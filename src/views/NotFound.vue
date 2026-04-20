@@ -1,6 +1,6 @@
 <template>
-  <div class="min-h-screen theme-page pt-20 pb-16">
-    <div class="container mx-auto px-4">
+  <div class="not-found-page min-h-screen theme-page pt-20 pb-16">
+    <div class="tokyo-page-shell container mx-auto px-4">
       <div class="max-w-3xl mx-auto mt-12 theme-panel backdrop-blur-xl border rounded-3xl p-8 md:p-12 text-center">
         <p class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold theme-surface-soft border theme-border theme-text-muted">
           <svg class="w-3.5 h-3.5 opacity-60" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -89,7 +89,7 @@ const appStore = useAppStore()
 
 const brandSiteName = computed(() => {
   const siteName = String(appStore.config?.brand?.site_name || '').trim()
-  return siteName !== '' ? siteName : 'Dujiao-Next'
+  return siteName !== '' ? siteName : 'woAI'
 })
 
 const goBack = () => {
